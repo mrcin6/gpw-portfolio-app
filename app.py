@@ -1925,28 +1925,53 @@ with tab3:
 
         df_history["Data_dt"] = pd.to_datetime(df_history["Data"])
 
-        # Compute organic profit columns — exclude deposits completely
-        dep_col = df_history["Wpłaty Skumulowane (PLN)"].replace(0, float("nan"))
-        df_history["Zysk (PLN)_org"] = df_history["Wartość Całkowita (PLN)"] - dep_col
-        df_history["Zysk (%)_org"] = (df_history["Zysk (PLN)_org"] / dep_col * 100).round(2)
+        # ── Compute cumulative deposits per date ─────────────────────────────
+        # Baseline = Wpłaty Skumulowane at the first history row (captures all
+        # capital invested before the app started tracking).
+        # Additional deposits from deposit_history.json that fall AFTER the
+        # first history date are added on top — this way each new deposit
+        # correctly shifts the baseline at the right point in time.
+        first_hist_date = df_history["Data_dt"].min()
+        dep_baseline = float(df_history.loc[
+            df_history["Data_dt"] == first_hist_date, "Wpłaty Skumulowane (PLN)"
+        ].values[0])
 
-        # Build dual-axis figure manually (px doesn't support dual axis cleanly)
-        is_positive = df_history["Zysk (PLN)_org"].iloc[-1] >= 0 if not df_history.empty else True
-        fill_color = "rgba(205,226,0,0.18)" if is_positive else "rgba(255,92,92,0.15)"
-        line_color = "#cde200" if is_positive else "#FF5C5C"
+        dep_events = [(pd.to_datetime(d["date"]), float(d["amount"]))
+                      for d in deposits if pd.to_datetime(d["date"]) > first_hist_date]
+
+        def _cum_dep(target_dt):
+            return dep_baseline + sum(a for dt, a in dep_events if dt <= target_dt)
+
+        df_history["Wpłaty_kum"] = df_history["Data_dt"].apply(_cum_dep)
+
+        # Use Wycena Akcji (PLN) — stocks only, no cash from quarterly PDFs
+        val_col = "Wycena Akcji (PLN)" if "Wycena Akcji (PLN)" in df_history.columns else "Wartość Całkowita (PLN)"
+        safe_dep = df_history["Wpłaty_kum"].replace(0, float("nan"))
+        df_history["Zysk (PLN)_org"] = df_history[val_col] - df_history["Wpłaty_kum"]
+        df_history["Zysk (%)_org"] = (df_history["Zysk (PLN)_org"] / safe_dep * 100).round(2)
 
         fig = go.Figure()
 
-        # Area fill — Zysk PLN (left axis)
+        # Green fill for positive region, red for negative — both always visible
+        fig.add_trace(go.Scatter(
+            x=df_history["Data_dt"], y=df_history["Zysk (PLN)_org"].clip(lower=0),
+            fill="tozeroy", fillcolor="rgba(205,226,0,0.20)",
+            line=dict(width=0), showlegend=False, hoverinfo="skip", yaxis="y1"
+        ))
+        fig.add_trace(go.Scatter(
+            x=df_history["Data_dt"], y=df_history["Zysk (PLN)_org"].clip(upper=0),
+            fill="tozeroy", fillcolor="rgba(255,92,92,0.18)",
+            line=dict(width=0), showlegend=False, hoverinfo="skip", yaxis="y1"
+        ))
+
+        # Main Zysk PLN line (left axis)
         fig.add_trace(go.Scatter(
             x=df_history["Data_dt"],
             y=df_history["Zysk (PLN)_org"],
             name="Zysk (PLN)",
             mode="lines+markers",
-            line=dict(color=line_color, width=2.5),
-            marker=dict(size=6, color=line_color),
-            fill="tozeroy",
-            fillcolor=fill_color,
+            line=dict(color="#131f33", width=2.5),
+            marker=dict(size=6, color="#131f33"),
             hovertemplate="<b>%{x|%d %b %Y}</b><br>Zysk: %{y:+,.2f} PLN<extra></extra>",
             yaxis="y1"
         ))
@@ -1982,7 +2007,7 @@ with tab3:
         fig.add_hline(y=0, line_color="#cccccc", line_width=1)
 
         fig.update_layout(
-            title="Zysk organiczny (wartość portfela minus suma wpłat)",
+            title=f"Zysk organiczny — wycena akcji minus wpłaty ({val_col})",
             hovermode="x unified",
             margin=dict(l=10, r=60, t=50, b=10),
             xaxis=dict(gridcolor="#f0f0f0", tickformat="%d %b %Y", title=None),
