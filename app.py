@@ -1809,9 +1809,9 @@ with tab3:
                                 df_history = pd.read_csv(HISTORY_PATH) if os.path.exists(HISTORY_PATH) else pd.DataFrame(columns=["Data", "Wartość Całkowita (PLN)", "Wycena Akcji (PLN)", "Gotówka (PLN)", "Wpłaty Skumulowane (PLN)", "Zysk (PLN)"])
                                 df_history["Data"] = df_history["Data"].astype(str)
                                 val = parsed_data["total_value"] if parsed_data["total_value"] is not None else parsed_data["stocks_value"]
-                                new_row = {"Data": rep_date, "Wartość Całkowita (PLN)": val, "Wycena Akcji (PLN)": parsed_data["stocks_value"], "Gotówka (PLN)": parsed_data.get("cash_value", parsed_data.get("cash_val", 0.0)), "Wpłaty Skumulowane (PLN)": settings["total_deposits"], "Zysk (PLN)": round(val - settings["total_deposits"], 2)}
+                                new_row = {"Data": rep_date, "Wartość Całkowita (PLN)": val, "Wycena Akcji (PLN)": parsed_data["stocks_value"], "Gotówka (PLN)": parsed_data.get("cash_value", parsed_data.get("cash_val", 0.0)), "Wpłaty Skumulowane (PLN)": settings["total_deposits"], "Zysk (PLN)": round(val - settings["total_deposits"], 2), "source": "pdf_quarterly"}
                                 if rep_date in df_history["Data"].values:
-                                    for col in ["Wartość Całkowita (PLN)", "Wycena Akcji (PLN)", "Gotówka (PLN)", "Wpłaty Skumulowane (PLN)", "Zysk (PLN)"]:
+                                    for col in ["Wartość Całkowita (PLN)", "Wycena Akcji (PLN)", "Gotówka (PLN)", "Wpłaty Skumulowane (PLN)", "Zysk (PLN)", "source"]:
                                         df_history.loc[df_history["Data"] == rep_date, col] = new_row[col]
                                 else:
                                     df_history = pd.concat([df_history, pd.DataFrame([new_row])], ignore_index=True)
@@ -1858,6 +1858,9 @@ with tab3:
         st.markdown('<div class="note-card"><div class="note-bar note-bar-warn"></div><div class="note-body">Brak danych historycznych. Wgraj raport CSV lub PDF w sekcji powyżej.</div></div>', unsafe_allow_html=True)
     else:
         df_history["Data_dt"] = pd.to_datetime(df_history["Data"])
+        # Use only PDF-quarterly rows when available (avoids mixing weekly CSV imports)
+        if "source" in df_history.columns and (df_history["source"] == "pdf_quarterly").any():
+            df_history = df_history[df_history["source"] == "pdf_quarterly"].copy()
         df_history["_Q"] = df_history["Data_dt"].dt.to_period("Q")
 
         # Last row per quarter (sorted chronologically)
