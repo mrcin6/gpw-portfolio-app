@@ -2113,16 +2113,30 @@ with tab3:
         df_holdings = pd.DataFrame()
         
     if not df_holdings.empty:
+        # Recompute valuations using live prices (same source as Tab 2) so both
+        # tabs show identical percentage shares. Falls back to CSV prices when no
+        # live cache is available yet (before first "Odśwież Kursy" press).
+        _live_px = st.session_state.get("live_prices", {})
+        df_holdings_live = df_holdings.copy()
+        if _live_px:
+            df_holdings_live["Kurs (PLN)"] = df_holdings_live["Spółka"].map(
+                lambda t: _live_px.get(t, df_holdings_live.loc[df_holdings_live["Spółka"] == t, "Kurs (PLN)"].values[0])
+            )
+            df_holdings_live["Wycena (PLN)"] = (df_holdings_live["Ilość"] * df_holdings_live["Kurs (PLN)"]).round(2)
+            _total_live = df_holdings_live["Wycena (PLN)"].sum() or 1.0
+            df_holdings_live["Udział (%)"] = (df_holdings_live["Wycena (PLN)"] / _total_live * 100).round(2)
+            _price_label = "live"
+        else:
+            _price_label = "import"
+
         col_pie, col_table = st.columns([1, 1])
-        
+
         with col_pie:
-            # Pie chart for portfolio structure
-            df_pie = df_holdings.copy()
-            df_pie.loc[df_pie['Udział (%)'] < 2.5, 'Spółka'] = 'Inne'
-            
+            df_pie = df_holdings_live.copy()
+            df_pie.loc[df_pie["Udział (%)"] < 2.5, "Spółka"] = "Inne"
             fig_pie = px.pie(
                 df_pie, names="Spółka", values="Wycena (PLN)", hole=0.45,
-                title="Struktura Portfela",
+                title=f"Struktura Portfela ({'kursy bieżące' if _price_label == 'live' else 'kursy z importu'})",
                 color_discrete_sequence=["#131f33","#1f2b40","#ecfa64","#cde200",
                                          "#5B8DEF","#FF9F43","#FF5C5C","#34d399","#a78bfa","#f87171"]
             )
@@ -2133,18 +2147,14 @@ with tab3:
                 title_font=dict(family="Poppins, sans-serif", size=14, color="#131f33")
             )
             st.plotly_chart(fig_pie, use_container_width=True)
-            
+
         with col_table:
-            # Beautiful data table
             st.markdown("##### Wykaz Aktywów")
-            
-            # Format numbers for elegant Polish-localized look
-            df_disp = df_holdings.copy()
+            df_disp = df_holdings_live.copy()
             df_disp["Ilość"] = df_disp["Ilość"].map(lambda x: f"{x:,}")
             df_disp["Kurs (PLN)"] = df_disp["Kurs (PLN)"].map(lambda x: f"{x:,.2f} zł")
             df_disp["Wycena (PLN)"] = df_disp["Wycena (PLN)"].map(lambda x: f"{x:,.2f} zł")
             df_disp["Udział (%)"] = df_disp["Udział (%)"].map(lambda x: f"{x:.2f}%")
-            
             st.dataframe(df_disp, use_container_width=True, hide_index=True)
     else:
         st.info("Wgraj raport PDF, który zawiera wykaz posiadanych instrumentów finansowych, aby wyświetlić ich strukturę.")
