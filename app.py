@@ -1128,6 +1128,158 @@ with tab2:
     _portfolio_badge()
     st.markdown("Nadzór nad limitami alokacji kapitału oraz kontrola ryzyka (Stop-Loss / Take-Profit).")
 
+    # ── CSV IMPORT ─────────────────────────────────────────────────────────────
+    _t2_exp_label = ("📁 Importuj wykaz instrumentów (CSV)" if selected_portfolio == "erste"
+                     else "📁 Importuj historię transakcji (CSV)" if selected_portfolio == "ing"
+                     else "📋 Dane portfela IKZE")
+    with st.expander(_t2_exp_label, expanded=not os.path.exists(HOLDINGS_PATH)):
+        if selected_portfolio == "ikze":
+            st.markdown("""
+            <div class="note-card">
+              <div class="note-bar note-bar-info"></div>
+              <div class="note-body" style="font-size:12px;">
+                Portfel IKE/IKZE nie posiada eksportu CSV. Dane portfela importuj z PDFów
+                historii zleceń DM BOŚ w zakładce <b>📊 Wyniki Portfela</b>.
+              </div>
+            </div>""", unsafe_allow_html=True)
+        elif selected_portfolio == "ing":
+            st.markdown("""
+            <div class="note-card">
+              <div class="note-bar note-bar-info"></div>
+              <div class="note-body" style="font-size:12px;">
+                Wgraj plik <b>historiaTransakcji_*.csv</b> z ING Banku
+                (Moje Finanse → Makler → Historia transakcji → Eksport CSV).<br>
+                Format: <em>Data;NrZamówienia;Ticker;Typ;Ilość;Cena;Wartość;Prowizja;ŁącznaWartość</em><br>
+                Duplikaty są automatycznie pomijane (deduplikacja po dacie, numerze, tickerze).
+              </div>
+            </div>""", unsafe_allow_html=True)
+            if os.path.exists(TRANSACTIONS_PATH):
+                try:
+                    with open(TRANSACTIONS_PATH, "r") as _f:
+                        _t2_existing_txs = json.load(_f)
+                    _t2_tx_dates = sorted({tx["date"] for tx in _t2_existing_txs})
+                    st.info(f"Baza transakcji ING: **{len(_t2_existing_txs)}** rekordów, zakres: {_t2_tx_dates[0] if _t2_tx_dates else '—'} → {_t2_tx_dates[-1] if _t2_tx_dates else '—'}")
+                except Exception:
+                    _t2_existing_txs = []
+            else:
+                _t2_existing_txs = []
+            _t2_uploaded = st.file_uploader("Wybierz plik historiaTransakcji_*.csv", type=["csv"], key="t2_csv_ing")
+            if _t2_uploaded is not None:
+                _t2_fid = f"t2ing_{_t2_uploaded.name}_{_t2_uploaded.size}"
+                if st.session_state.get("_t2_csv_id") == _t2_fid:
+                    st.success(f"Plik {_t2_uploaded.name} już wczytany — dane są aktualne.")
+                else:
+                    try:
+                        with st.spinner("Przetwarzanie historii transakcji ING..."):
+                            _t2_new_txs = parse_ing_transactions_csv(_t2_uploaded)
+                            _t2_merged, _t2_added = merge_ing_transactions(_t2_existing_txs, _t2_new_txs)
+                            _t2_holdings_list, _t2_ep = compute_ing_holdings(_t2_merged)
+                        if not _t2_holdings_list:
+                            st.error("Brak aktywnych pozycji po przetworzeniu transakcji. Sprawdź format pliku.")
+                        else:
+                            with open(TRANSACTIONS_PATH, "w") as _f:
+                                json.dump(sorted(_t2_merged, key=lambda t: t["datetime"]), _f, indent=2, ensure_ascii=False)
+                            _t2_sv = sum(h["valuation"] for h in _t2_holdings_list)
+                            _t2_tot = _t2_sv or 1.0
+                            pd.DataFrame([{"Spółka": h["ticker"], "Ilość": h["quantity"],
+                                           "Kurs (PLN)": h["price"], "Wycena (PLN)": h["valuation"],
+                                           "Udział (%)": round(h["valuation"] / _t2_tot * 100, 2)}
+                                          for h in sorted(_t2_holdings_list, key=lambda x: -x["valuation"])]
+                                         ).to_csv(HOLDINGS_PATH, index=False)
+                            if _t2_ep:
+                                save_entry_prices(_t2_ep, source="csv")
+                            _t2_lpx = {h["ticker"]: h["price"] for h in _t2_holdings_list}
+                            _t2_lsrc = {h["ticker"]: "CSV (ING)" for h in _t2_holdings_list}
+                            try:
+                                with open(LIVE_CACHE_PATH, "w") as _lf:
+                                    json.dump({"prices": _t2_lpx, "sources": _t2_lsrc,
+                                               "updated": pd.Timestamp.now().isoformat()}, _lf)
+                            except Exception:
+                                pass
+                            _t2_rd = pd.Timestamp.today().strftime("%Y-%m-%d")
+                            _t2_dh = (pd.read_csv(HISTORY_PATH) if os.path.exists(HISTORY_PATH)
+                                      else pd.DataFrame(columns=["Data", "Wartość Całkowita (PLN)", "Wycena Akcji (PLN)", "Gotówka (PLN)", "Wpłaty Skumulowane (PLN)", "Zysk (PLN)"]))
+                            _t2_dh["Data"] = _t2_dh["Data"].astype(str)
+                            _t2_hr = {"Data": _t2_rd, "Wartość Całkowita (PLN)": _t2_sv,
+                                      "Wycena Akcji (PLN)": _t2_sv, "Gotówka (PLN)": 0.0,
+                                      "Wpłaty Skumulowane (PLN)": settings["total_deposits"],
+                                      "Zysk (PLN)": round(_t2_sv - settings["total_deposits"], 2)}
+                            if _t2_rd in _t2_dh["Data"].values:
+                                for _c in ["Wartość Całkowita (PLN)", "Wycena Akcji (PLN)", "Gotówka (PLN)", "Wpłaty Skumulowane (PLN)", "Zysk (PLN)"]:
+                                    _t2_dh.loc[_t2_dh["Data"] == _t2_rd, _c] = _t2_hr[_c]
+                            else:
+                                _t2_dh = pd.concat([_t2_dh, pd.DataFrame([_t2_hr])], ignore_index=True).sort_values("Data").reset_index(drop=True)
+                            _t2_dh.to_csv(HISTORY_PATH, index=False)
+                            _t2_dup = len(_t2_new_txs) - _t2_added
+                            st.success(f"Dodano {_t2_added} nowych transakcji ({len(_t2_merged)} łącznie). Portfel: {len(_t2_holdings_list)} pozycji, {_t2_sv:,.2f} PLN." + (f" Pominięto {_t2_dup} duplikatów." if _t2_dup > 0 else ""))
+                            st.session_state["_t2_csv_id"] = _t2_fid
+                            st.session_state["live_prices"] = _t2_lpx
+                            st.session_state["live_sources"] = _t2_lsrc
+                            st.rerun()
+                    except Exception as e:
+                        st.error(f"Błąd przetwarzania historii transakcji ING: {e}")
+        else:  # erste
+            st.markdown("""
+            <div class="note-card">
+              <div class="note-bar note-bar-info"></div>
+              <div class="note-body" style="font-size:12px;">
+                Wgraj plik <b>Instrumenty_finansowe_raport_*.csv</b> z Erste BM
+                (Mój Erste → Rachunki → Wykaz instrumentów → Eksport CSV).<br>
+                CSV nie zawiera danych osobowych — bezpieczny dla repozytorium.<br>
+                Kolumna <em>Średni kurs nabycia</em> jest automatycznie wczytana jako cena wejścia.
+              </div>
+            </div>""", unsafe_allow_html=True)
+            _t2_uploaded = st.file_uploader("Wybierz plik Instrumenty_finansowe_raport_*.csv", type=["csv"], key="t2_csv_erste")
+            if _t2_uploaded is not None:
+                _t2_fid = f"t2erste_{_t2_uploaded.name}_{_t2_uploaded.size}"
+                if st.session_state.get("_t2_csv_id") == _t2_fid:
+                    st.success(f"Plik {_t2_uploaded.name} już wczytany — dane są aktualne.")
+                else:
+                    try:
+                        with st.spinner("Przetwarzanie pliku CSV..."):
+                            _t2_holdings_list, _t2_ep, _t2_sv = parse_erste_csv(_t2_uploaded)
+                        if not _t2_holdings_list:
+                            st.error("Nie znaleziono pozycji w pliku CSV. Sprawdź format pliku.")
+                        else:
+                            _t2_dm = re.search(r"(\d{4}-\d{2}-\d{2})", _t2_uploaded.name)
+                            _t2_rd = _t2_dm.group(1) if _t2_dm else pd.Timestamp.today().strftime("%Y-%m-%d")
+                            _t2_tot = _t2_sv if _t2_sv else 1.0
+                            pd.DataFrame([{"Spółka": h["ticker"], "Ilość": h["quantity"],
+                                           "Kurs (PLN)": h["price"], "Wycena (PLN)": h["valuation"],
+                                           "Udział (%)": round(h["valuation"] / _t2_tot * 100, 2)}
+                                          for h in sorted(_t2_holdings_list, key=lambda x: -x["valuation"])]
+                                         ).to_csv(HOLDINGS_PATH, index=False)
+                            if _t2_ep:
+                                save_entry_prices(_t2_ep, source="csv")
+                            _t2_lpx = {h["ticker"]: h["price"] for h in _t2_holdings_list}
+                            _t2_lsrc = {h["ticker"]: "CSV (Erste)" for h in _t2_holdings_list}
+                            try:
+                                with open(LIVE_CACHE_PATH, "w") as _lf:
+                                    json.dump({"prices": _t2_lpx, "sources": _t2_lsrc,
+                                               "updated": pd.Timestamp.now().isoformat()}, _lf)
+                            except Exception:
+                                pass
+                            _t2_dh = (pd.read_csv(HISTORY_PATH) if os.path.exists(HISTORY_PATH)
+                                      else pd.DataFrame(columns=["Data", "Wartość Całkowita (PLN)", "Wycena Akcji (PLN)", "Gotówka (PLN)", "Wpłaty Skumulowane (PLN)", "Zysk (PLN)"]))
+                            _t2_dh["Data"] = _t2_dh["Data"].astype(str)
+                            _t2_hr = {"Data": _t2_rd, "Wartość Całkowita (PLN)": _t2_sv,
+                                      "Wycena Akcji (PLN)": _t2_sv, "Gotówka (PLN)": 0.0,
+                                      "Wpłaty Skumulowane (PLN)": settings["total_deposits"],
+                                      "Zysk (PLN)": round(_t2_sv - settings["total_deposits"], 2)}
+                            if _t2_rd in _t2_dh["Data"].values:
+                                for _c in ["Wartość Całkowita (PLN)", "Wycena Akcji (PLN)", "Gotówka (PLN)", "Wpłaty Skumulowane (PLN)", "Zysk (PLN)"]:
+                                    _t2_dh.loc[_t2_dh["Data"] == _t2_rd, _c] = _t2_hr[_c]
+                            else:
+                                _t2_dh = pd.concat([_t2_dh, pd.DataFrame([_t2_hr])], ignore_index=True).sort_values("Data").reset_index(drop=True)
+                            _t2_dh.to_csv(HISTORY_PATH, index=False)
+                            st.success(f"Wczytano {_t2_rd} — {len(_t2_holdings_list)} spółek, {_t2_sv:,.2f} PLN." + (f" Ceny wejścia: {len(_t2_ep)} spółek." if _t2_ep else ""))
+                            st.session_state["_t2_csv_id"] = _t2_fid
+                            st.session_state["live_prices"] = _t2_lpx
+                            st.session_state["live_sources"] = _t2_lsrc
+                            st.rerun()
+                    except Exception as e:
+                        st.error(f"Błąd przetwarzania CSV: {e}")
+
     if os.path.exists(HOLDINGS_PATH):
         df_holdings = pd.read_csv(HOLDINGS_PATH)
     else:
@@ -1138,7 +1290,7 @@ with tab2:
         <div class="note-card">
           <div class="note-bar note-bar-warn"></div>
           <div class="note-body">
-            Brak danych portfela. Przejdź do zakładki <b>📊 Wyniki i Portfel</b> i wgraj plik CSV lub PDF.
+            Brak danych portfela. Wgraj plik CSV w ekspanderze <b>📁 Importuj</b> powyżej.
           </div>
         </div>""", unsafe_allow_html=True)
     else:
@@ -1322,8 +1474,8 @@ with tab2:
               <div class="note-bar note-bar-crit"></div>
               <div class="note-body">
                 <b>Brak cen wejścia</b> — kolumna <em>Wynik (%)</em> liczy zmianę od bieżącego kursu
-                zamiast od rzeczywistej ceny zakupu. Wgraj CSV z kolumną <b>Średni kurs nabycia</b>
-                (Tab 3 → CSV) lub wpisz ręcznie w ekspanderze powyżej.
+                zamiast od rzeczywistej ceny zakupu. Wgraj CSV (ekspander Importuj powyżej)
+                lub wpisz ręcznie w ekspanderze <em>Edytuj Ceny Wejścia</em>.
               </div>
             </div>
             """, unsafe_allow_html=True)
@@ -1433,30 +1585,27 @@ with tab3:
     
     # 1. WGRYWANIE DANYCH PORTFELA
     if selected_portfolio == "ing":
-        _exp_label = "📥 Wgraj / Edytuj dane portfela ING"
+        _exp_label = "✏️ Ręczna edycja portfela ING"
     elif selected_portfolio == "ikze":
         _exp_label = "📥 Wgraj Historię Zleceń DM BOŚ (IKE + IKZE)"
     else:
-        _exp_label = "📥 Wgraj dane portfela"
+        _exp_label = "📥 Wgraj raport kwartalny PDF (Erste BM)"
     with st.expander(_exp_label):
-        if selected_portfolio == "ing":
-            _tab_labels = ["✏️ Ręczna edycja", "📄 CSV", "📑 PDF"]
-            _upload_tabs = st.tabs(_tab_labels)
-            upload_tab_manual = _upload_tabs[0]
-            upload_tab_csv    = _upload_tabs[1]
-            upload_tab_pdf    = _upload_tabs[2]
-        elif selected_portfolio == "ikze":
+        if selected_portfolio == "ikze":
             _tab_labels = ["📑 Historia zleceń DM BOŚ (IKE + IKZE)", "✏️ Ręczna edycja"]
             _upload_tabs = st.tabs(_tab_labels)
             upload_tab_pdf    = _upload_tabs[0]
             upload_tab_manual = _upload_tabs[1]
-            upload_tab_csv    = None
-        else:
-            _tab_labels = ["📄 CSV — Wykaz instrumentów (zalecane)", "📑 PDF — Raport kwartalny", "✏️ Ręczna edycja"]
+        elif selected_portfolio == "erste":
+            _tab_labels = ["📑 PDF — Raport kwartalny", "✏️ Ręczna edycja"]
             _upload_tabs = st.tabs(_tab_labels)
-            upload_tab_csv    = _upload_tabs[0]
-            upload_tab_pdf    = _upload_tabs[1]
-            upload_tab_manual = _upload_tabs[2]
+            upload_tab_pdf    = _upload_tabs[0]
+            upload_tab_manual = _upload_tabs[1]
+        else:  # ing — brak PDF kwartalnego, tylko ręczna edycja
+            _tab_labels = ["✏️ Ręczna edycja"]
+            _upload_tabs = st.tabs(_tab_labels)
+            upload_tab_manual = _upload_tabs[0]
+            upload_tab_pdf    = None
 
         # ── MANUAL EDITOR (primary for ING, fallback for others) ──────────────
         with upload_tab_manual:
@@ -1489,170 +1638,9 @@ with tab3:
                 st.success(f"Zapisano {len(_edited)} pozycji portfela {PORTFOLIO_NAMES[selected_portfolio]}!")
                 st.rerun()
 
-        # ── CSV UPLOADER (nie dotyczy IKZE — nie ma eksportu CSV z DM BOŚ) ──
-        _csv_ctx = upload_tab_csv if upload_tab_csv is not None else contextlib.nullcontext()
-        with _csv_ctx:
-            if selected_portfolio == "ing":
-                st.markdown("""
-                <div class="note-card">
-                  <div class="note-bar note-bar-info"></div>
-                  <div class="note-body" style="font-size:12px;">
-                    Wgraj plik <b>historiaTransakcji_*.csv</b> z ING Banku (Moje Finanse → Makler → Historia transakcji → Eksport CSV).<br>
-                    Format: <em>Data;NrZamówienia;Ticker;Typ;Ilość;Cena;Wartość;Prowizja;ŁącznaWartość</em><br>
-                    Transakcje są porównywane po dacie, numerze zamówienia, tickerze i ilości — duplikaty są automatycznie pomijane.<br>
-                    <b>Bonus:</b> średnia cena nabycia wyliczana z historii transakcji jest automatycznie wczytana jako cena wejścia w Tab 2.
-                  </div>
-                </div>
-                """, unsafe_allow_html=True)
-                # Show existing transaction summary
-                if os.path.exists(TRANSACTIONS_PATH):
-                    try:
-                        with open(TRANSACTIONS_PATH, "r") as _f:
-                            _existing_txs = json.load(_f)
-                        _tx_dates = sorted({tx["date"] for tx in _existing_txs})
-                        st.info(f"Baza transakcji ING: **{len(_existing_txs)}** rekordów, zakres dat: {_tx_dates[0] if _tx_dates else '—'} → {_tx_dates[-1] if _tx_dates else '—'}")
-                    except Exception:
-                        _existing_txs = []
-                else:
-                    _existing_txs = []
-
-                uploaded_csv = st.file_uploader("Wybierz plik historiaTransakcji_*.csv", type=["csv"], key="csv_uploader")
-                if uploaded_csv is not None:
-                    _csv_id = f"{uploaded_csv.name}_{uploaded_csv.size}"
-                    if st.session_state.get("_csv_processed_id") == _csv_id:
-                        st.success(f"Plik {uploaded_csv.name} już wczytany — dane są aktualne.")
-                    else:
-                        try:
-                            with st.spinner("Przetwarzanie historii transakcji ING..."):
-                                new_txs = parse_ing_transactions_csv(uploaded_csv)
-                                merged_txs, added_count = merge_ing_transactions(_existing_txs, new_txs)
-                                holdings_csv, entry_prices_csv = compute_ing_holdings(merged_txs)
-
-                            if not holdings_csv:
-                                st.error("Brak aktywnych pozycji po przetworzeniu transakcji. Sprawdź format pliku.")
-                            else:
-                                # Save merged transaction history
-                                with open(TRANSACTIONS_PATH, "w") as _f:
-                                    json.dump(sorted(merged_txs, key=lambda t: t["datetime"]), _f, indent=2, ensure_ascii=False)
-
-                                # Save current holdings
-                                stocks_val_csv = sum(h["valuation"] for h in holdings_csv)
-                                total_s = stocks_val_csv or 1.0
-                                holdings_rows = []
-                                for h in sorted(holdings_csv, key=lambda x: -x["valuation"]):
-                                    holdings_rows.append({
-                                        "Spółka": h["ticker"],
-                                        "Ilość": h["quantity"],
-                                        "Kurs (PLN)": h["price"],
-                                        "Wycena (PLN)": h["valuation"],
-                                        "Udział (%)": round(h["valuation"] / total_s * 100, 2),
-                                    })
-                                pd.DataFrame(holdings_rows).to_csv(HOLDINGS_PATH, index=False)
-
-                                if entry_prices_csv:
-                                    save_entry_prices(entry_prices_csv, source="csv")
-
-                                # Update portfolio history with today's date
-                                rep_date_csv = pd.Timestamp.today().strftime("%Y-%m-%d")
-                                df_hist = pd.read_csv(HISTORY_PATH) if os.path.exists(HISTORY_PATH) else pd.DataFrame(columns=["Data", "Wartość Całkowita (PLN)", "Wycena Akcji (PLN)", "Gotówka (PLN)", "Wpłaty Skumulowane (PLN)", "Zysk (PLN)"])
-                                df_hist["Data"] = df_hist["Data"].astype(str)
-                                new_hist_row = {
-                                    "Data": rep_date_csv,
-                                    "Wartość Całkowita (PLN)": stocks_val_csv,
-                                    "Wycena Akcji (PLN)": stocks_val_csv,
-                                    "Gotówka (PLN)": 0.0,
-                                    "Wpłaty Skumulowane (PLN)": settings["total_deposits"],
-                                    "Zysk (PLN)": round(stocks_val_csv - settings["total_deposits"], 2),
-                                }
-                                if rep_date_csv in df_hist["Data"].values:
-                                    for col in ["Wartość Całkowita (PLN)", "Wycena Akcji (PLN)", "Gotówka (PLN)", "Wpłaty Skumulowane (PLN)", "Zysk (PLN)"]:
-                                        df_hist.loc[df_hist["Data"] == rep_date_csv, col] = new_hist_row[col]
-                                else:
-                                    df_hist = pd.concat([df_hist, pd.DataFrame([new_hist_row])], ignore_index=True)
-                                    df_hist = df_hist.sort_values(by="Data").reset_index(drop=True)
-                                df_hist.to_csv(HISTORY_PATH, index=False)
-
-                                ep_info = f" Ceny wejścia: {len(entry_prices_csv)} spółek." if entry_prices_csv else ""
-                                dup_info = f" Pominięto {len(new_txs) - added_count} duplikatów." if len(new_txs) - added_count > 0 else ""
-                                st.success(f"Dodano {added_count} nowych transakcji ({len(merged_txs)} łącznie). Portfel: {len(holdings_csv)} pozycji, {stocks_val_csv:,.2f} PLN.{ep_info}{dup_info}")
-                                st.session_state["_csv_processed_id"] = _csv_id
-                                st.session_state.pop("live_prices", None)
-                                st.session_state.pop("live_sources", None)
-                                st.rerun()
-                        except Exception as e:
-                            st.error(f"Błąd przetwarzania historii transakcji ING: {e}")
-            else:
-                st.markdown("""
-                <div class="note-card">
-                  <div class="note-bar note-bar-info"></div>
-                  <div class="note-body" style="font-size:12px;">
-                    Wgraj plik <b>Instrumenty_finansowe_raport_*.csv</b> z Erste BM.<br>
-                    CSV nie zawiera danych osobowych (PESEL, numer rachunku) — jest bezpieczny dla repozytorium.<br>
-                    <b>Bonus:</b> kolumna <em>Średni kurs nabycia</em> zostanie automatycznie wczytana jako ceny wejścia w Tab 2.
-                  </div>
-                </div>
-                """, unsafe_allow_html=True)
-                uploaded_csv = st.file_uploader("Wybierz plik CSV", type=["csv"], key="csv_uploader")
-                if uploaded_csv is not None:
-                    _csv_id = f"{uploaded_csv.name}_{uploaded_csv.size}"
-                    if st.session_state.get("_csv_processed_id") == _csv_id:
-                        st.success(f"Plik {uploaded_csv.name} już wczytany — dane są aktualne.")
-                    else:
-                        try:
-                            with st.spinner("Przetwarzanie pliku CSV..."):
-                                holdings_csv, entry_prices_csv, stocks_val_csv = parse_erste_csv(uploaded_csv)
-
-                            if not holdings_csv:
-                                st.error("Nie znaleziono pozycji w pliku CSV. Sprawdź format pliku.")
-                            else:
-                                fname = uploaded_csv.name
-                                date_m = re.search(r"(\d{4}-\d{2}-\d{2})", fname)
-                                rep_date_csv = date_m.group(1) if date_m else pd.Timestamp.today().strftime("%Y-%m-%d")
-
-                                total_s = stocks_val_csv if stocks_val_csv else 1.0
-                                holdings_rows = []
-                                for h in sorted(holdings_csv, key=lambda x: -x["valuation"]):
-                                    holdings_rows.append({
-                                        "Spółka": h["ticker"],
-                                        "Ilość": h["quantity"],
-                                        "Kurs (PLN)": h["price"],
-                                        "Wycena (PLN)": h["valuation"],
-                                        "Udział (%)": round(h["valuation"] / total_s * 100, 2),
-                                    })
-                                pd.DataFrame(holdings_rows).to_csv(HOLDINGS_PATH, index=False)
-
-                                if entry_prices_csv:
-                                    save_entry_prices(entry_prices_csv, source="csv")
-
-                                df_hist = pd.read_csv(HISTORY_PATH) if os.path.exists(HISTORY_PATH) else pd.DataFrame(columns=["Data", "Wartość Całkowita (PLN)", "Wycena Akcji (PLN)", "Gotówka (PLN)", "Wpłaty Skumulowane (PLN)", "Zysk (PLN)"])
-                                df_hist["Data"] = df_hist["Data"].astype(str)
-                                new_hist_row = {
-                                    "Data": rep_date_csv,
-                                    "Wartość Całkowita (PLN)": stocks_val_csv,
-                                    "Wycena Akcji (PLN)": stocks_val_csv,
-                                    "Gotówka (PLN)": 0.0,
-                                    "Wpłaty Skumulowane (PLN)": settings["total_deposits"],
-                                    "Zysk (PLN)": round(stocks_val_csv - settings["total_deposits"], 2),
-                                }
-                                if rep_date_csv in df_hist["Data"].values:
-                                    for col in ["Wartość Całkowita (PLN)", "Wycena Akcji (PLN)", "Gotówka (PLN)", "Wpłaty Skumulowane (PLN)", "Zysk (PLN)"]:
-                                        df_hist.loc[df_hist["Data"] == rep_date_csv, col] = new_hist_row[col]
-                                else:
-                                    df_hist = pd.concat([df_hist, pd.DataFrame([new_hist_row])], ignore_index=True)
-                                    df_hist = df_hist.sort_values(by="Data").reset_index(drop=True)
-                                df_hist.to_csv(HISTORY_PATH, index=False)
-
-                                ep_info = f" Wczytano {len(entry_prices_csv)} cen wejścia." if entry_prices_csv else ""
-                                st.success(f"Wczytano {rep_date_csv} — {len(holdings_csv)} spółek, {stocks_val_csv:,.2f} PLN.{ep_info}")
-                                st.session_state["_csv_processed_id"] = _csv_id
-                                st.session_state.pop("live_prices", None)
-                                st.session_state.pop("live_sources", None)
-                                st.rerun()
-                        except Exception as e:
-                            st.error(f"Błąd przetwarzania CSV: {e}")
-
         # ── PDF UPLOADER ───────────────────────────────────────────────────────
-        with upload_tab_pdf:
+        _pdf_ctx = upload_tab_pdf if upload_tab_pdf is not None else contextlib.nullcontext()
+        with _pdf_ctx:
             if selected_portfolio == "ikze":
                 # ── DM BOŚ Historia zleceń — dwa pliki: IKE + IKZE ────────────
                 st.markdown("""
