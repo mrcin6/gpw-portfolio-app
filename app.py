@@ -8,6 +8,7 @@ import re
 import tempfile
 import json
 import contextlib
+import datetime
 import yfinance as yf
 from src.pdf_parser import parse_erste_pdf
 from src.stockwatch_scraper import StockwatchScraper, YFIN_TICKERS
@@ -2029,8 +2030,80 @@ with tab3:
             st.dataframe(df_dep_disp.iloc[::-1].reset_index(drop=True),
                          use_container_width=True, hide_index=True)
     else:
-        st.info("Brak pliku historii wpłat (data/deposit_history.json).")
-        
+        st.info("Brak pliku historii wpłat. Użyj formularza poniżej aby dodać pierwszą wpłatę.")
+
+    # ── ZARZĄDZANIE WPŁATAMI (dodawanie / usuwanie) ─────────────────────────
+    with st.expander("✏️ Zarządzaj wpłatami własnymi", expanded=False):
+        def _load_deposits_raw():
+            if os.path.exists(DEPOSIT_HISTORY_PATH):
+                try:
+                    with open(DEPOSIT_HISTORY_PATH, "r", encoding="utf-8") as _f:
+                        return json.load(_f)
+                except Exception:
+                    pass
+            return []
+
+        def _save_deposits_raw(deps: list):
+            with open(DEPOSIT_HISTORY_PATH, "w", encoding="utf-8") as _f:
+                json.dump(deps, _f, indent=2, ensure_ascii=False)
+
+        st.markdown("##### Dodaj nową wpłatę")
+        col_d, col_a, col_n, col_btn = st.columns([2, 2, 3, 1])
+        with col_d:
+            new_dep_date = st.date_input(
+                "Data wpłaty", value=datetime.date.today(),
+                key="new_dep_date", label_visibility="collapsed"
+            )
+        with col_a:
+            new_dep_amount = st.number_input(
+                "Kwota (PLN)", min_value=1.0, step=100.0, value=1000.0,
+                key="new_dep_amount", label_visibility="collapsed"
+            )
+        with col_n:
+            new_dep_note = st.text_input(
+                "Notatka (opcjonalnie)", value="wpłata",
+                key="new_dep_note", label_visibility="collapsed",
+                placeholder="np. wpłata miesięczna"
+            )
+        with col_btn:
+            if st.button("➕ Dodaj", use_container_width=True):
+                deps_raw = _load_deposits_raw()
+                deps_raw.append({
+                    "date": new_dep_date.strftime("%Y-%m-%d"),
+                    "amount": float(new_dep_amount),
+                    "note": new_dep_note.strip() or "wpłata"
+                })
+                deps_raw.sort(key=lambda x: x["date"], reverse=True)
+                _save_deposits_raw(deps_raw)
+                st.success(f"Dodano wpłatę {new_dep_amount:,.0f} PLN z dnia {new_dep_date.strftime('%d.%m.%Y')}.")
+                st.rerun()
+
+        deps_manage = _load_deposits_raw()
+        if deps_manage:
+            st.markdown("---")
+            st.markdown("##### Historia wpłat — usuń wybraną pozycję")
+            df_manage = pd.DataFrame(deps_manage)
+            df_manage["date"] = pd.to_datetime(df_manage["date"])
+            df_manage = df_manage.sort_values("date", ascending=False).reset_index(drop=True)
+
+            for i, row in df_manage.iterrows():
+                c_date, c_amt, c_note, c_del = st.columns([2, 2, 4, 1])
+                c_date.write(row["date"].strftime("%d.%m.%Y"))
+                c_amt.write(f"{row['amount']:,.2f} zł")
+                c_note.write(row.get("note", ""))
+                if c_del.button("🗑️", key=f"del_dep_{i}", help="Usuń tę wpłatę"):
+                    deps_raw2 = _load_deposits_raw()
+                    match_date = row["date"].strftime("%Y-%m-%d")
+                    for j, d in enumerate(deps_raw2):
+                        if (d["date"] == match_date and
+                                abs(d["amount"] - row["amount"]) < 0.01 and
+                                d.get("note", "") == row.get("note", "")):
+                            deps_raw2.pop(j)
+                            break
+                    _save_deposits_raw(deps_raw2)
+                    st.success("Wpłata usunięta.")
+                    st.rerun()
+
     # 4. STRUCTURA I SKŁAD PORTFELA
     st.markdown('<div class="uxr-subheader"><div class="uxr-subheader-bar"></div><div class="uxr-subheader-text">🥧 Skład i Struktura Portfela</div></div>', unsafe_allow_html=True)
     
