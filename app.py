@@ -1910,11 +1910,11 @@ with tab3:
 
     _section_divider()
 
-    # 3. WYKRES EWOLUCJI PORTFELA + ZNACZNIKI WPŁAT
+    # 3. WYKRES ZYSKU ORGANICZNEGO (bez wpłat)
     if not df_history.empty:
-        st.markdown('<div class="uxr-subheader"><div class="uxr-subheader-bar"></div><div class="uxr-subheader-text">📈 Ewolucja Portfela, Zysku i Sumy Wpłat</div></div>', unsafe_allow_html=True)
+        st.markdown('<div class="uxr-subheader"><div class="uxr-subheader-bar"></div><div class="uxr-subheader-text">📈 Zysk Organiczny — jak akcje skalują Twój kapitał</div></div>', unsafe_allow_html=True)
 
-        # Load deposit history
+        # Load deposit history for vline markers
         deposits = []
         if os.path.exists(DEPOSIT_HISTORY_PATH):
             try:
@@ -1923,27 +1923,47 @@ with tab3:
             except Exception:
                 deposits = []
 
-        # Convert dates to datetime for proper vline positioning
         df_history["Data_dt"] = pd.to_datetime(df_history["Data"])
-        df_plot = df_history.melt(
-            id_vars=["Data_dt"],
-            value_vars=["Wartość Całkowita (PLN)", "Zysk (PLN)", "Wpłaty Skumulowane (PLN)"],
-            var_name="Wskaźnik",
-            value_name="Wartość (PLN)"
-        )
 
-        fig = px.line(
-            df_plot, x="Data_dt", y="Wartość (PLN)", color="Wskaźnik",
-            title="Ewolucja Wartości Portfela vs Zysk Organiczny vs Suma Wpłat",
-            markers=True,
-            color_discrete_map={
-                "Wartość Całkowita (PLN)": "#131f33",
-                "Zysk (PLN)": "#cde200",
-                "Wpłaty Skumulowane (PLN)": "#5B8DEF"
-            }
-        )
+        # Compute organic profit columns — exclude deposits completely
+        dep_col = df_history["Wpłaty Skumulowane (PLN)"].replace(0, float("nan"))
+        df_history["Zysk (PLN)_org"] = df_history["Wartość Całkowita (PLN)"] - dep_col
+        df_history["Zysk (%)_org"] = (df_history["Zysk (PLN)_org"] / dep_col * 100).round(2)
 
-        # Add vertical markers for each deposit within chart date range
+        # Build dual-axis figure manually (px doesn't support dual axis cleanly)
+        is_positive = df_history["Zysk (PLN)_org"].iloc[-1] >= 0 if not df_history.empty else True
+        fill_color = "rgba(205,226,0,0.18)" if is_positive else "rgba(255,92,92,0.15)"
+        line_color = "#cde200" if is_positive else "#FF5C5C"
+
+        fig = go.Figure()
+
+        # Area fill — Zysk PLN (left axis)
+        fig.add_trace(go.Scatter(
+            x=df_history["Data_dt"],
+            y=df_history["Zysk (PLN)_org"],
+            name="Zysk (PLN)",
+            mode="lines+markers",
+            line=dict(color=line_color, width=2.5),
+            marker=dict(size=6, color=line_color),
+            fill="tozeroy",
+            fillcolor=fill_color,
+            hovertemplate="<b>%{x|%d %b %Y}</b><br>Zysk: %{y:+,.2f} PLN<extra></extra>",
+            yaxis="y1"
+        ))
+
+        # Line — Zysk % (right axis)
+        fig.add_trace(go.Scatter(
+            x=df_history["Data_dt"],
+            y=df_history["Zysk (%)_org"],
+            name="Stopa zwrotu (%)",
+            mode="lines+markers",
+            line=dict(color="#5B8DEF", width=1.8, dash="dot"),
+            marker=dict(size=5, color="#5B8DEF"),
+            hovertemplate="<b>%{x|%d %b %Y}</b><br>Zwrot: %{y:+.2f}%<extra></extra>",
+            yaxis="y2"
+        ))
+
+        # Vertical markers for each deposit
         chart_min = df_history["Data_dt"].min()
         chart_max = df_history["Data_dt"].max()
         for dep in deposits:
@@ -1951,24 +1971,30 @@ with tab3:
             if chart_min <= dep_dt <= chart_max:
                 fig.add_vline(
                     x=dep_dt,
-                    line_dash="dot", line_color="#5B8DEF", line_width=1.5,
-                    annotation_text=f"+{dep['amount']:,.0f}",
-                    annotation_font=dict(size=9, color="#5B8DEF", family="Poppins, sans-serif"),
+                    line_dash="dot", line_color="#5B8DEF", line_width=1.2,
+                    annotation_text=f"+{dep['amount']:,.0f} zł",
+                    annotation_font=dict(size=8, color="#5B8DEF", family="Poppins, sans-serif"),
                     annotation_position="top left",
-                    annotation_bgcolor="rgba(255,255,255,0.75)",
+                    annotation_bgcolor="rgba(255,255,255,0.8)",
                 )
 
+        # Zero reference line
+        fig.add_hline(y=0, line_color="#cccccc", line_width=1)
+
         fig.update_layout(
+            title="Zysk organiczny (wartość portfela minus suma wpłat)",
             hovermode="x unified",
-            margin=dict(l=10, r=10, t=50, b=10),
-            xaxis_title=None, yaxis_title="Wartość (PLN)",
+            margin=dict(l=10, r=60, t=50, b=10),
+            xaxis=dict(gridcolor="#f0f0f0", tickformat="%d %b %Y", title=None),
+            yaxis=dict(title="Zysk (PLN)", gridcolor="#f0f0f0", tickformat=",.0f",
+                       zeroline=False),
+            yaxis2=dict(title="Stopa zwrotu (%)", overlaying="y", side="right",
+                        showgrid=False, tickformat=".1f", ticksuffix="%", zeroline=False),
             paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
             font=dict(family="Poppins, sans-serif", color="#1a1a1a"),
-            title_font=dict(family="Poppins, sans-serif", size=15, color="#131f33"),
+            title_font=dict(family="Poppins, sans-serif", size=14, color="#131f33"),
             legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1,
                         font=dict(family="Poppins, sans-serif")),
-            yaxis=dict(gridcolor="#f0f0f0"),
-            xaxis=dict(gridcolor="#f0f0f0", tickformat="%d %b %Y")
         )
         st.plotly_chart(fig, use_container_width=True)
 
