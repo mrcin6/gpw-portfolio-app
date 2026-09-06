@@ -1,0 +1,2682 @@
+[
+  {
+    "order_id": "20749565",
+    "date": "2024-04-05",
+    "datetime": "2024-04-05T00:00:00",
+    "ticker": "LPP",
+    "type": "buy",
+    "quantity": 1,
+    "price": 14990.0,
+    "has_price": true
+  },
+  {
+    "order_id": "21449698",
+    "date": "2024-07-16",
+    "datetime": "2024-07-16T00:00:00",
+    "ticker": "PKPCARGO",
+    "type": "buy",
+    "quantity": 250,
+    "price": 17.8,
+    "has_price": true
+  },
+  {
+    "order_id": "21444293",
+    "date": "2024-07-16",
+    "datetime": "2024-07-16T00:00:00",
+    "ticker": "LPP",
+    "type": "buy",
+    "quantity": 1,
+    "price": 17370.0,
+    "has_price": true
+  },
+  {
+    "order_id": "22524141",
+    "date": "2024-12-27",
+    "datetime": "2024-12-27T00:00:00",
+    "ticker": "KLEPSYDRA",
+    "type": "buy",
+    "quantity": 30,
+    "price": null,
+    "has_price": false
+  },
+  {
+    "order_id": "22521632",
+    "date": "2024-12-27",
+    "datetime": "2024-12-27T00:00:00",
+    "ticker": "RAWLPLUG",
+    "type": "buy",
+    "quantity": 5,
+    "price": null,
+    "has_price": false
+  },
+  {
+    "order_id": "22521631",
+    "date": "2024-12-27",
+    "datetime": "2024-12-27T00:00:00",
+    "ticker": "INTERCARS",
+    "type": "buy",
+    "quantity": 1,
+    "price": null,
+    "has_price": false
+  },
+  {
+    "order_id": "22521630",
+    "date": "2024-12-27",
+    "datetime": "2024-12-27T00:00:00",
+    "ticker": "MOBRUK",
+    "type": "buy",
+    "quantity": 1,
+    "price": null,
+    "has_price": false
+  },
+  {
+    "order_id": "22521629",
+    "date": "2024-12-27",
+    "datetime": "2024-12-27T00:00:00",
+    "ticker": "NEUCA",
+    "type": "buy",
+    "quantity": 1,
+    "price": null,
+    "has_price": false
+  },
+  {
+    "order_id": "22521628",
+    "date": "2024-12-27",
+    "datetime": "2024-12-27T00:00:00",
+    "ticker": "LUBAWA",
+    "type": "buy",
+    "quantity": 50,
+    "price": null,
+    "has_price": false
+  },
+  {
+    "order_id": "22521267",
+    "date": "2024-12-27",
+    "datetime": "2024-12-27T00:00:00",
+    "ticker": "INPOST",
+    "type": "buy",
+    "quantity": 9,
+    "price": null,
+    "has_price": false
+  },
+  {
+    "order_id": "22558442",
+    "date": "2025-01-03",
+    "datetime": "2025-01-03T00:00:00",
+    "ticker": "PKPCARGO",
+    "type": "sell",
+    "quantity": 250,
+    "price": null,
+    "has_price": false
+  },
+  {
+    "order_id": "22584758",
+    "date": "2025-01-09",
+    "datetime": "2025-01-09T00:00:00",
+    "ticker": "KLEPSYDRA",
+    "type": "buy",
+    "quantity": 71,
+    "price": null,
+    "has_price": false
+  },
+  {
+    "order_id": "22584754",
+    "date": "2025-01-09",
+    "datetime": "2025-01-09T00:00:00",
+    "ticker": "BIOCELTIX",
+    "type": "buy",
+    "quantity": 35,
+    "price": null,
+    "has_price": false
+  },
+  {
+    "order_id": "22584747",
+    "date": "2025-01-09",
+    "datetime": "2025-01-09T00:00:00",
+    "ticker": "CDPROJEKT",
+    "type": "sell",
+    "quantity": 4,
+    "price": 186.0,
+    "has_price": true
+  },
+  {
+    "order_id": "22584746",
+    "date": "2025-01-09",
+    "datetime": "2025-01-09T00:00:00",
+    "ticker": "11BIT",
+    "type": "sell",
+    "quantity": 12,
+    "price": 182.0,
+    "has_price": true
+  },
+  {
+    "order_id": "22639514",
+    "date": "2025-01-17",
+    "datetime": "2025-01-17T00:00:00",
+    "ticker": "LUBAWA",
+    "type": "buy",
+    "quantity": 630,
+    "price": null,
+    "has_price": false
+  },
+  {
+    "order_id": "22948893",
+    "date": "2025-02-25",
+    "datetime": "2025-02-25T00:00:00",
+    "ticker": "ETFBW20TR",
+    "type": "sell",
+    "quantity": 80,
+    "price": 47.0,
+    "has_price": true
+  },
+  {
+    "order_id": "22948877",
+    "date": "2025-02-25",
+    "datetime": "2025-02-25T00:00:00",
+    "ticker": "INPOST",
+    "type": "sell",
+    "quantity": 9,
+    "price": 71.0,
+    "has_price": true
+  },
+  {
+    "order_id": "22948755",
+    "date": "2025-02-25",
+    "datetime": "2025-02-25T00:00:00",
+    "ticker": "LPP",
+    "type": "sell",
+    "quantity": 1,
+    "price": null,
+    "has_price": false
+  },
+  {
+    "order_id": "22957631",
+    "date": "2025-02-26",
+    "datetime": "2025-02-26T00:00:00",
+    "ticker": "PKPCARGO",
+    "type": "buy",
+    "quantity": 240,
+    "price": null,
+    "has_price": false
+  },
+  {
+    "order_id": "22949603",
+    "date": "2025-02-26",
+    "datetime": "2025-02-26T00:00:00",
+    "ticker": "ZREMB",
+    "type": "buy",
+    "quantity": 2000,
+    "price": null,
+    "has_price": false
+  },
+  {
+    "order_id": "22949009",
+    "date": "2025-02-26",
+    "datetime": "2025-02-26T00:00:00",
+    "ticker": "LUBAWA",
+    "type": "sell",
+    "quantity": 680,
+    "price": 5.95,
+    "has_price": true
+  },
+  {
+    "order_id": "22981422",
+    "date": "2025-02-28",
+    "datetime": "2025-02-28T00:00:00",
+    "ticker": "KLEPSYDRA",
+    "type": "buy",
+    "quantity": 630,
+    "price": 7.34,
+    "has_price": true
+  },
+  {
+    "order_id": "22981345",
+    "date": "2025-02-28",
+    "datetime": "2025-02-28T00:00:00",
+    "ticker": "BIOCELTIX",
+    "type": "sell",
+    "quantity": 34,
+    "price": 102.0,
+    "has_price": true
+  },
+  {
+    "order_id": "22973056",
+    "date": "2025-02-28",
+    "datetime": "2025-02-28T00:00:00",
+    "ticker": "KLEPSYDRA",
+    "type": "buy",
+    "quantity": 48,
+    "price": null,
+    "has_price": false
+  },
+  {
+    "order_id": "22973054",
+    "date": "2025-02-28",
+    "datetime": "2025-02-28T00:00:00",
+    "ticker": "NEUCA",
+    "type": "buy",
+    "quantity": 4,
+    "price": null,
+    "has_price": false
+  },
+  {
+    "order_id": "22973053",
+    "date": "2025-02-28",
+    "datetime": "2025-02-28T00:00:00",
+    "ticker": "MOBRUK",
+    "type": "buy",
+    "quantity": 20,
+    "price": null,
+    "has_price": false
+  },
+  {
+    "order_id": "23005382",
+    "date": "2025-03-04",
+    "datetime": "2025-03-04T00:00:00",
+    "ticker": "ZREMB",
+    "type": "sell",
+    "quantity": 2000,
+    "price": 7.18,
+    "has_price": true
+  },
+  {
+    "order_id": "23010912",
+    "date": "2025-03-05",
+    "datetime": "2025-03-05T00:00:00",
+    "ticker": "STALPROD",
+    "type": "buy",
+    "quantity": 10,
+    "price": 256.5,
+    "has_price": true
+  },
+  {
+    "order_id": "23010814",
+    "date": "2025-03-05",
+    "datetime": "2025-03-05T00:00:00",
+    "ticker": "BIOCELTIX",
+    "type": "buy",
+    "quantity": 80,
+    "price": 102.8,
+    "has_price": true
+  },
+  {
+    "order_id": "23010799",
+    "date": "2025-03-05",
+    "datetime": "2025-03-05T00:00:00",
+    "ticker": "MOBRUK",
+    "type": "buy",
+    "quantity": 10,
+    "price": 334.0,
+    "has_price": true
+  },
+  {
+    "order_id": "23141351",
+    "date": "2025-03-19",
+    "datetime": "2025-03-19T00:00:00",
+    "ticker": "STALPROD",
+    "type": "buy",
+    "quantity": 10,
+    "price": 275.0,
+    "has_price": true
+  },
+  {
+    "order_id": "23136273",
+    "date": "2025-03-19",
+    "datetime": "2025-03-19T00:00:00",
+    "ticker": "LPP",
+    "type": "sell",
+    "quantity": 1,
+    "price": 18100.0,
+    "has_price": true
+  },
+  {
+    "order_id": "23196117",
+    "date": "2025-03-25",
+    "datetime": "2025-03-25T00:00:00",
+    "ticker": "STAPORKOW",
+    "type": "buy",
+    "quantity": 300,
+    "price": 3.46,
+    "has_price": true
+  },
+  {
+    "order_id": "23215492",
+    "date": "2025-03-27",
+    "datetime": "2025-03-27T00:00:00",
+    "ticker": "STALPROD",
+    "type": "sell",
+    "quantity": 19,
+    "price": 285.0,
+    "has_price": true
+  },
+  {
+    "order_id": "23215457",
+    "date": "2025-03-27",
+    "datetime": "2025-03-27T00:00:00",
+    "ticker": "ETFBW20LV",
+    "type": "buy",
+    "quantity": 100,
+    "price": 56.64,
+    "has_price": true
+  },
+  {
+    "order_id": "23215450",
+    "date": "2025-03-27",
+    "datetime": "2025-03-27T00:00:00",
+    "ticker": "ETFDAX",
+    "type": "buy",
+    "quantity": 5,
+    "price": 882.6,
+    "has_price": true
+  },
+  {
+    "order_id": "23238935",
+    "date": "2025-03-31",
+    "datetime": "2025-03-31T00:00:00",
+    "ticker": "INTERCARS",
+    "type": "buy",
+    "quantity": 6,
+    "price": 526.0,
+    "has_price": true
+  },
+  {
+    "order_id": "23238931",
+    "date": "2025-03-31",
+    "datetime": "2025-03-31T00:00:00",
+    "ticker": "MOBRUK",
+    "type": "sell",
+    "quantity": 30,
+    "price": 316.0,
+    "has_price": true
+  },
+  {
+    "order_id": "23265953",
+    "date": "2025-04-02",
+    "datetime": "2025-04-02T00:00:00",
+    "ticker": "COLUMBUS",
+    "type": "sell",
+    "quantity": 200,
+    "price": 11.16,
+    "has_price": true
+  },
+  {
+    "order_id": "23264915",
+    "date": "2025-04-02",
+    "datetime": "2025-04-02T00:00:00",
+    "ticker": "COLUMBUS",
+    "type": "buy",
+    "quantity": 200,
+    "price": 11.0,
+    "has_price": true
+  },
+  {
+    "order_id": "23285287",
+    "date": "2025-04-03",
+    "datetime": "2025-04-03T00:00:00",
+    "ticker": "STAPORKOW",
+    "type": "sell",
+    "quantity": 299,
+    "price": 2.84,
+    "has_price": true
+  },
+  {
+    "order_id": "23277285",
+    "date": "2025-04-03",
+    "datetime": "2025-04-03T00:00:00",
+    "ticker": "ETFDAX",
+    "type": "sell",
+    "quantity": 4,
+    "price": 843.0,
+    "has_price": true
+  },
+  {
+    "order_id": "23277269",
+    "date": "2025-04-03",
+    "datetime": "2025-04-03T00:00:00",
+    "ticker": "ETFBW20TR",
+    "type": "sell",
+    "quantity": 39,
+    "price": 51.37,
+    "has_price": true
+  },
+  {
+    "order_id": "23277248",
+    "date": "2025-04-03",
+    "datetime": "2025-04-03T00:00:00",
+    "ticker": "ETFBW20LV",
+    "type": "sell",
+    "quantity": 99,
+    "price": 53.5,
+    "has_price": true
+  },
+  {
+    "order_id": "23274022",
+    "date": "2025-04-03",
+    "datetime": "2025-04-03T00:00:00",
+    "ticker": "XTB",
+    "type": "buy",
+    "quantity": 45,
+    "price": 68.7,
+    "has_price": true
+  },
+  {
+    "order_id": "23273285",
+    "date": "2025-04-03",
+    "datetime": "2025-04-03T00:00:00",
+    "ticker": "INTERCARS",
+    "type": "buy",
+    "quantity": 20,
+    "price": 523.0,
+    "has_price": true
+  },
+  {
+    "order_id": "23306448",
+    "date": "2025-04-04",
+    "datetime": "2025-04-04T00:00:00",
+    "ticker": "BIOCELTIX",
+    "type": "sell",
+    "quantity": 50,
+    "price": 99.0,
+    "has_price": true
+  },
+  {
+    "order_id": "23306403",
+    "date": "2025-04-04",
+    "datetime": "2025-04-04T00:00:00",
+    "ticker": "NEUCA",
+    "type": "sell",
+    "quantity": 14,
+    "price": 682.0,
+    "has_price": true
+  },
+  {
+    "order_id": "23306390",
+    "date": "2025-04-04",
+    "datetime": "2025-04-04T00:00:00",
+    "ticker": "KLEPSYDRA",
+    "type": "sell",
+    "quantity": 778,
+    "price": 6.9,
+    "has_price": true
+  },
+  {
+    "order_id": "23306347",
+    "date": "2025-04-04",
+    "datetime": "2025-04-04T00:00:00",
+    "ticker": "INTERCARS",
+    "type": "sell",
+    "quantity": 26,
+    "price": 516.0,
+    "has_price": true
+  },
+  {
+    "order_id": "23288891",
+    "date": "2025-04-04",
+    "datetime": "2025-04-04T00:00:00",
+    "ticker": "ETFBW20LV",
+    "type": "buy",
+    "quantity": 10,
+    "price": 51.15,
+    "has_price": true
+  },
+  {
+    "order_id": "23288872",
+    "date": "2025-04-04",
+    "datetime": "2025-04-04T00:00:00",
+    "ticker": "NEUCA",
+    "type": "buy",
+    "quantity": 10,
+    "price": 717.0,
+    "has_price": true
+  },
+  {
+    "order_id": "23288604",
+    "date": "2025-04-04",
+    "datetime": "2025-04-04T00:00:00",
+    "ticker": "PKPCARGO",
+    "type": "sell",
+    "quantity": 239,
+    "price": 15.2,
+    "has_price": true
+  },
+  {
+    "order_id": "23352509",
+    "date": "2025-04-09",
+    "datetime": "2025-04-09T00:00:00",
+    "ticker": "KOLEJKOWO",
+    "type": "buy",
+    "quantity": 100,
+    "price": 40.75,
+    "has_price": true
+  },
+  {
+    "order_id": "23351681",
+    "date": "2025-04-09",
+    "datetime": "2025-04-09T00:00:00",
+    "ticker": "XTB",
+    "type": "buy",
+    "quantity": 50,
+    "price": 71.78,
+    "has_price": true
+  },
+  {
+    "order_id": "23373190",
+    "date": "2025-04-10",
+    "datetime": "2025-04-10T00:00:00",
+    "ticker": "BIOCELTIX",
+    "type": "sell",
+    "quantity": 54,
+    "price": 103.0,
+    "has_price": true
+  },
+  {
+    "order_id": "23370519",
+    "date": "2025-04-10",
+    "datetime": "2025-04-10T00:00:00",
+    "ticker": "XTB",
+    "type": "sell",
+    "quantity": 63,
+    "price": 74.0,
+    "has_price": true
+  },
+  {
+    "order_id": "23365650",
+    "date": "2025-04-10",
+    "datetime": "2025-04-10T00:00:00",
+    "ticker": "INTERCARS",
+    "type": "buy",
+    "quantity": 12,
+    "price": 524.0,
+    "has_price": true
+  },
+  {
+    "order_id": "23388601",
+    "date": "2025-04-11",
+    "datetime": "2025-04-11T00:00:00",
+    "ticker": "ZREMB",
+    "type": "buy",
+    "quantity": 1300,
+    "price": 7.43,
+    "has_price": true
+  },
+  {
+    "order_id": "23383880",
+    "date": "2025-04-11",
+    "datetime": "2025-04-11T00:00:00",
+    "ticker": "BNPPPL",
+    "type": "buy",
+    "quantity": 100,
+    "price": 102.5,
+    "has_price": true
+  },
+  {
+    "order_id": "23383853",
+    "date": "2025-04-11",
+    "datetime": "2025-04-11T00:00:00",
+    "ticker": "KLEPSYDRA",
+    "type": "buy",
+    "quantity": 1000,
+    "price": 6.94,
+    "has_price": true
+  },
+  {
+    "order_id": "23382839",
+    "date": "2025-04-11",
+    "datetime": "2025-04-11T00:00:00",
+    "ticker": "PKPCARGO",
+    "type": "buy",
+    "quantity": 500,
+    "price": 15.7,
+    "has_price": true
+  },
+  {
+    "order_id": "23401943",
+    "date": "2025-04-14",
+    "datetime": "2025-04-14T00:00:00",
+    "ticker": "BNPPPL",
+    "type": "buy",
+    "quantity": 100,
+    "price": 106.0,
+    "has_price": true
+  },
+  {
+    "order_id": "23401893",
+    "date": "2025-04-14",
+    "datetime": "2025-04-14T00:00:00",
+    "ticker": "ZREMB",
+    "type": "sell",
+    "quantity": 1299,
+    "price": 8.05,
+    "has_price": true
+  },
+  {
+    "order_id": "23395836",
+    "date": "2025-04-14",
+    "datetime": "2025-04-14T00:00:00",
+    "ticker": "KOLEJKOWO",
+    "type": "sell",
+    "quantity": 50,
+    "price": 38.0,
+    "has_price": true
+  },
+  {
+    "order_id": "23412772",
+    "date": "2025-04-15",
+    "datetime": "2025-04-15T00:00:00",
+    "ticker": "PKPCARGO",
+    "type": "buy",
+    "quantity": 700,
+    "price": 15.76,
+    "has_price": true
+  },
+  {
+    "order_id": "23411905",
+    "date": "2025-04-15",
+    "datetime": "2025-04-15T00:00:00",
+    "ticker": "XTB",
+    "type": "buy",
+    "quantity": 100,
+    "price": 78.18,
+    "has_price": true
+  },
+  {
+    "order_id": "23406504",
+    "date": "2025-04-15",
+    "datetime": "2025-04-15T00:00:00",
+    "ticker": "PKPCARGO",
+    "type": "buy",
+    "quantity": 400,
+    "price": 15.87,
+    "has_price": true
+  },
+  {
+    "order_id": "23406497",
+    "date": "2025-04-15",
+    "datetime": "2025-04-15T00:00:00",
+    "ticker": "BNPPPL",
+    "type": "sell",
+    "quantity": 199,
+    "price": 110.0,
+    "has_price": true
+  },
+  {
+    "order_id": "23439656",
+    "date": "2025-04-17",
+    "datetime": "2025-04-17T00:00:00",
+    "ticker": "BIOCELTIX",
+    "type": "buy",
+    "quantity": 3,
+    "price": 120.6,
+    "has_price": true
+  },
+  {
+    "order_id": "23455209",
+    "date": "2025-04-22",
+    "datetime": "2025-04-22T00:00:00",
+    "ticker": "GETIN",
+    "type": "buy",
+    "quantity": 868,
+    "price": 0.685,
+    "has_price": true
+  },
+  {
+    "order_id": "23449485",
+    "date": "2025-04-22",
+    "datetime": "2025-04-22T00:00:00",
+    "ticker": "RANKPROGR",
+    "type": "buy",
+    "quantity": 500,
+    "price": 4.71,
+    "has_price": true
+  },
+  {
+    "order_id": "23449337",
+    "date": "2025-04-22",
+    "datetime": "2025-04-22T00:00:00",
+    "ticker": "RANKPROGR",
+    "type": "buy",
+    "quantity": 582,
+    "price": 4.7,
+    "has_price": true
+  },
+  {
+    "order_id": "23449291",
+    "date": "2025-04-22",
+    "datetime": "2025-04-22T00:00:00",
+    "ticker": "RANKPROGR",
+    "type": "buy",
+    "quantity": 300,
+    "price": 4.695,
+    "has_price": true
+  },
+  {
+    "order_id": "23448635",
+    "date": "2025-04-22",
+    "datetime": "2025-04-22T00:00:00",
+    "ticker": "ETFBW20LV",
+    "type": "sell",
+    "quantity": 11,
+    "price": 51.83,
+    "has_price": true
+  },
+  {
+    "order_id": "23448606",
+    "date": "2025-04-22",
+    "datetime": "2025-04-22T00:00:00",
+    "ticker": "RANKPROGR",
+    "type": "buy",
+    "quantity": 177,
+    "price": 4.85,
+    "has_price": true
+  },
+  {
+    "order_id": "23448132",
+    "date": "2025-04-22",
+    "datetime": "2025-04-22T00:00:00",
+    "ticker": "ETFDAX",
+    "type": "sell",
+    "quantity": 1,
+    "price": 827.8,
+    "has_price": true
+  },
+  {
+    "order_id": "23448034",
+    "date": "2025-04-22",
+    "datetime": "2025-04-22T00:00:00",
+    "ticker": "INTERCARS",
+    "type": "sell",
+    "quantity": 12,
+    "price": 545.0,
+    "has_price": true
+  },
+  {
+    "order_id": "23470859",
+    "date": "2025-04-23",
+    "datetime": "2025-04-23T00:00:00",
+    "ticker": "NEUCA",
+    "type": "sell",
+    "quantity": 1,
+    "price": 690.0,
+    "has_price": true
+  },
+  {
+    "order_id": "23471485",
+    "date": "2025-04-24",
+    "datetime": "2025-04-24T00:00:00",
+    "ticker": "INTERCARS",
+    "type": "buy",
+    "quantity": 1,
+    "price": 576.0,
+    "has_price": true
+  },
+  {
+    "order_id": "23493475",
+    "date": "2025-04-25",
+    "datetime": "2025-04-25T00:00:00",
+    "ticker": "BIOTON",
+    "type": "buy",
+    "quantity": 261,
+    "price": 3.79,
+    "has_price": true
+  },
+  {
+    "order_id": "23485183",
+    "date": "2025-04-25",
+    "datetime": "2025-04-25T00:00:00",
+    "ticker": "GETIN",
+    "type": "buy",
+    "quantity": 740,
+    "price": 0.692,
+    "has_price": true
+  },
+  {
+    "order_id": "23485098",
+    "date": "2025-04-25",
+    "datetime": "2025-04-25T00:00:00",
+    "ticker": "INTERCARS",
+    "type": "buy",
+    "quantity": 4,
+    "price": 573.0,
+    "has_price": true
+  },
+  {
+    "order_id": "23484933",
+    "date": "2025-04-25",
+    "datetime": "2025-04-25T00:00:00",
+    "ticker": "GETIN",
+    "type": "buy",
+    "quantity": 6000,
+    "price": 0.692,
+    "has_price": true
+  },
+  {
+    "order_id": "23483453",
+    "date": "2025-04-25",
+    "datetime": "2025-04-25T00:00:00",
+    "ticker": "XTB",
+    "type": "sell",
+    "quantity": 80,
+    "price": 80.5,
+    "has_price": true
+  },
+  {
+    "order_id": "23483449",
+    "date": "2025-04-25",
+    "datetime": "2025-04-25T00:00:00",
+    "ticker": "BIOCELTIX",
+    "type": "sell",
+    "quantity": 4,
+    "price": 115.0,
+    "has_price": true
+  },
+  {
+    "order_id": "23511812",
+    "date": "2025-04-29",
+    "datetime": "2025-04-29T00:00:00",
+    "ticker": "PKPCARGO",
+    "type": "buy",
+    "quantity": 100,
+    "price": 15.84,
+    "has_price": true
+  },
+  {
+    "order_id": "23510223",
+    "date": "2025-04-29",
+    "datetime": "2025-04-29T00:00:00",
+    "ticker": "RANKPROGR",
+    "type": "sell",
+    "quantity": 500,
+    "price": 4.7,
+    "has_price": true
+  },
+  {
+    "order_id": "23519005",
+    "date": "2025-04-30",
+    "datetime": "2025-04-30T00:00:00",
+    "ticker": "XTB",
+    "type": "sell",
+    "quantity": 52,
+    "price": 78.76,
+    "has_price": true
+  },
+  {
+    "order_id": "23568616",
+    "date": "2025-05-07",
+    "datetime": "2025-05-07T00:00:00",
+    "ticker": "WIELTON",
+    "type": "buy",
+    "quantity": 257,
+    "price": 6.72,
+    "has_price": true
+  },
+  {
+    "order_id": "23568610",
+    "date": "2025-05-07",
+    "datetime": "2025-05-07T00:00:00",
+    "ticker": "IZOSTAL",
+    "type": "buy",
+    "quantity": 1100,
+    "price": 2.8,
+    "has_price": true
+  },
+  {
+    "order_id": "23612783",
+    "date": "2025-05-12",
+    "datetime": "2025-05-12T00:00:00",
+    "ticker": "PGE",
+    "type": "buy",
+    "quantity": 400,
+    "price": 8.85,
+    "has_price": true
+  },
+  {
+    "order_id": "23612734",
+    "date": "2025-05-12",
+    "datetime": "2025-05-12T00:00:00",
+    "ticker": "BUDIMEX",
+    "type": "buy",
+    "quantity": 35,
+    "price": 627.4,
+    "has_price": true
+  },
+  {
+    "order_id": "23612715",
+    "date": "2025-05-12",
+    "datetime": "2025-05-12T00:00:00",
+    "ticker": "PKOBP",
+    "type": "buy",
+    "quantity": 150,
+    "price": 80.0,
+    "has_price": true
+  },
+  {
+    "order_id": "23618348",
+    "date": "2025-05-13",
+    "datetime": "2025-05-13T00:00:00",
+    "ticker": "WIELTON",
+    "type": "buy",
+    "quantity": 616,
+    "price": 7.2,
+    "has_price": true
+  },
+  {
+    "order_id": "23686283",
+    "date": "2025-05-20",
+    "datetime": "2025-05-20T00:00:00",
+    "ticker": "BIOTON",
+    "type": "sell",
+    "quantity": 261,
+    "price": 4.05,
+    "has_price": true
+  },
+  {
+    "order_id": "23686265",
+    "date": "2025-05-20",
+    "datetime": "2025-05-20T00:00:00",
+    "ticker": "BUDIMEX",
+    "type": "buy",
+    "quantity": 10,
+    "price": 639.8,
+    "has_price": true
+  },
+  {
+    "order_id": "23686243",
+    "date": "2025-05-20",
+    "datetime": "2025-05-20T00:00:00",
+    "ticker": "PKOBP",
+    "type": "sell",
+    "quantity": 100,
+    "price": 76.3,
+    "has_price": true
+  },
+  {
+    "order_id": "23698039",
+    "date": "2025-05-21",
+    "datetime": "2025-05-21T00:00:00",
+    "ticker": "BUDIMEX",
+    "type": "sell",
+    "quantity": 35,
+    "price": 646.6,
+    "has_price": true
+  },
+  {
+    "order_id": "23697998",
+    "date": "2025-05-21",
+    "datetime": "2025-05-21T00:00:00",
+    "ticker": "ASSECOSEE",
+    "type": "buy",
+    "quantity": 37,
+    "price": 64.0,
+    "has_price": true
+  },
+  {
+    "order_id": "23710469",
+    "date": "2025-05-22",
+    "datetime": "2025-05-22T00:00:00",
+    "ticker": "ASSECOSEE",
+    "type": "sell",
+    "quantity": 37,
+    "price": 67.7,
+    "has_price": true
+  },
+  {
+    "order_id": "23708093",
+    "date": "2025-05-22",
+    "datetime": "2025-05-22T00:00:00",
+    "ticker": "PKOBP",
+    "type": "sell",
+    "quantity": 30,
+    "price": 74.74,
+    "has_price": true
+  },
+  {
+    "order_id": "23723108",
+    "date": "2025-05-23",
+    "datetime": "2025-05-23T00:00:00",
+    "ticker": "EUROTEL",
+    "type": "sell",
+    "quantity": 150,
+    "price": 22.9,
+    "has_price": true
+  },
+  {
+    "order_id": "23717930",
+    "date": "2025-05-23",
+    "datetime": "2025-05-23T00:00:00",
+    "ticker": "EUROTEL",
+    "type": "sell",
+    "quantity": 100,
+    "price": 22.0,
+    "has_price": true
+  },
+  {
+    "order_id": "23715474",
+    "date": "2025-05-23",
+    "datetime": "2025-05-23T00:00:00",
+    "ticker": "EUROTEL",
+    "type": "buy",
+    "quantity": 100,
+    "price": 20.7,
+    "has_price": true
+  },
+  {
+    "order_id": "23715303",
+    "date": "2025-05-23",
+    "datetime": "2025-05-23T00:00:00",
+    "ticker": "EUROTEL",
+    "type": "buy",
+    "quantity": 300,
+    "price": 20.7,
+    "has_price": true
+  },
+  {
+    "order_id": "23711318",
+    "date": "2025-05-23",
+    "datetime": "2025-05-23T00:00:00",
+    "ticker": "NEUCA",
+    "type": "buy",
+    "quantity": 5,
+    "price": 709.0,
+    "has_price": true
+  },
+  {
+    "order_id": "23734566",
+    "date": "2025-05-27",
+    "datetime": "2025-05-27T00:00:00",
+    "ticker": "INTERCARS",
+    "type": "buy",
+    "quantity": 7,
+    "price": 565.0,
+    "has_price": true
+  },
+  {
+    "order_id": "23734565",
+    "date": "2025-05-27",
+    "datetime": "2025-05-27T00:00:00",
+    "ticker": "EUROTEL",
+    "type": "sell",
+    "quantity": 150,
+    "price": 22.7,
+    "has_price": true
+  },
+  {
+    "order_id": "23734522",
+    "date": "2025-05-27",
+    "datetime": "2025-05-27T00:00:00",
+    "ticker": "RYVU",
+    "type": "buy",
+    "quantity": 500,
+    "price": 31.7,
+    "has_price": true
+  },
+  {
+    "order_id": "23849068",
+    "date": "2025-06-10",
+    "datetime": "2025-06-10T00:00:00",
+    "ticker": "PGE",
+    "type": "sell",
+    "quantity": 400,
+    "price": 10.7,
+    "has_price": true
+  },
+  {
+    "order_id": "23859785",
+    "date": "2025-06-11",
+    "datetime": "2025-06-11T00:00:00",
+    "ticker": "GETIN",
+    "type": "sell",
+    "quantity": 7607,
+    "price": 0.756,
+    "has_price": true
+  },
+  {
+    "order_id": "23922191",
+    "date": "2025-06-18",
+    "datetime": "2025-06-18T00:00:00",
+    "ticker": "LUBAWA",
+    "type": "buy",
+    "quantity": 4,
+    "price": 8.9,
+    "has_price": true
+  },
+  {
+    "order_id": "23919712",
+    "date": "2025-06-18",
+    "datetime": "2025-06-18T00:00:00",
+    "ticker": "PKNORLEN",
+    "type": "buy",
+    "quantity": 53,
+    "price": 81.7,
+    "has_price": true
+  },
+  {
+    "order_id": "23913501",
+    "date": "2025-06-18",
+    "datetime": "2025-06-18T00:00:00",
+    "ticker": "INTERCARS",
+    "type": "sell",
+    "quantity": 8,
+    "price": 551.0,
+    "has_price": true
+  },
+  {
+    "order_id": "23913498",
+    "date": "2025-06-18",
+    "datetime": "2025-06-18T00:00:00",
+    "ticker": "KOLEJKOWO",
+    "type": "sell",
+    "quantity": 20,
+    "price": 59.0,
+    "has_price": true
+  },
+  {
+    "order_id": "23944179",
+    "date": "2025-06-23",
+    "datetime": "2025-06-23T00:00:00",
+    "ticker": "BUDIMEX",
+    "type": "buy",
+    "quantity": 2,
+    "price": 526.6,
+    "has_price": true
+  },
+  {
+    "order_id": "23950829",
+    "date": "2025-06-24",
+    "datetime": "2025-06-24T00:00:00",
+    "ticker": "MCI",
+    "type": "buy",
+    "quantity": 4,
+    "price": 26.5,
+    "has_price": true
+  },
+  {
+    "order_id": "23961413",
+    "date": "2025-06-25",
+    "datetime": "2025-06-25T00:00:00",
+    "ticker": "RAINBOW",
+    "type": "buy",
+    "quantity": 22,
+    "price": 136.0,
+    "has_price": true
+  },
+  {
+    "order_id": "24098548",
+    "date": "2025-07-16",
+    "datetime": "2025-07-16T00:00:00",
+    "ticker": "RAINBOW",
+    "type": "buy",
+    "quantity": 1,
+    "price": 126.8,
+    "has_price": true
+  },
+  {
+    "order_id": "24191592",
+    "date": "2025-07-29",
+    "datetime": "2025-07-29T00:00:00",
+    "ticker": "ETFBW20ST",
+    "type": "buy",
+    "quantity": 1,
+    "price": 226.3,
+    "has_price": true
+  },
+  {
+    "order_id": "24187736",
+    "date": "2025-07-29",
+    "datetime": "2025-07-29T00:00:00",
+    "ticker": "PZU",
+    "type": "buy",
+    "quantity": 100,
+    "price": 61.8,
+    "has_price": true
+  },
+  {
+    "order_id": "24185525",
+    "date": "2025-07-29",
+    "datetime": "2025-07-29T00:00:00",
+    "ticker": "WIELTON",
+    "type": "sell",
+    "quantity": 873,
+    "price": 6.39,
+    "has_price": true
+  },
+  {
+    "order_id": "24185523",
+    "date": "2025-07-29",
+    "datetime": "2025-07-29T00:00:00",
+    "ticker": "STALPROD",
+    "type": "sell",
+    "quantity": 1,
+    "price": 252.0,
+    "has_price": true
+  },
+  {
+    "order_id": "24185522",
+    "date": "2025-07-29",
+    "datetime": "2025-07-29T00:00:00",
+    "ticker": "RAWLPLUG",
+    "type": "sell",
+    "quantity": 5,
+    "price": 16.0,
+    "has_price": true
+  },
+  {
+    "order_id": "24185521",
+    "date": "2025-07-29",
+    "datetime": "2025-07-29T00:00:00",
+    "ticker": "RAINBOW",
+    "type": "sell",
+    "quantity": 23,
+    "price": 127.4,
+    "has_price": true
+  },
+  {
+    "order_id": "24185519",
+    "date": "2025-07-29",
+    "datetime": "2025-07-29T00:00:00",
+    "ticker": "MOBRUK",
+    "type": "sell",
+    "quantity": 1,
+    "price": 285.0,
+    "has_price": true
+  },
+  {
+    "order_id": "24185518",
+    "date": "2025-07-29",
+    "datetime": "2025-07-29T00:00:00",
+    "ticker": "IZOSTAL",
+    "type": "sell",
+    "quantity": 1100,
+    "price": 2.94,
+    "has_price": true
+  },
+  {
+    "order_id": "24185516",
+    "date": "2025-07-29",
+    "datetime": "2025-07-29T00:00:00",
+    "ticker": "INTERCARS",
+    "type": "sell",
+    "quantity": 5,
+    "price": 568.0,
+    "has_price": true
+  },
+  {
+    "order_id": "24185515",
+    "date": "2025-07-29",
+    "datetime": "2025-07-29T00:00:00",
+    "ticker": "BNPPPL",
+    "type": "sell",
+    "quantity": 1,
+    "price": 104.0,
+    "has_price": true
+  },
+  {
+    "order_id": "24219380",
+    "date": "2025-08-01",
+    "datetime": "2025-08-01T00:00:00",
+    "ticker": "KOLEJKOWO",
+    "type": "sell",
+    "quantity": 10,
+    "price": 66.6,
+    "has_price": true
+  },
+  {
+    "order_id": "24214479",
+    "date": "2025-08-01",
+    "datetime": "2025-08-01T00:00:00",
+    "ticker": "PKOBP",
+    "type": "sell",
+    "quantity": 19,
+    "price": 81.0,
+    "has_price": true
+  },
+  {
+    "order_id": "24214478",
+    "date": "2025-08-01",
+    "datetime": "2025-08-01T00:00:00",
+    "ticker": "RANKPROGR",
+    "type": "sell",
+    "quantity": 145,
+    "price": 4.835,
+    "has_price": true
+  },
+  {
+    "order_id": "24214292",
+    "date": "2025-08-01",
+    "datetime": "2025-08-01T00:00:00",
+    "ticker": "KOLEJKOWO",
+    "type": "sell",
+    "quantity": 15,
+    "price": 66.5,
+    "has_price": true
+  },
+  {
+    "order_id": "24367028",
+    "date": "2025-08-26",
+    "datetime": "2025-08-26T00:00:00",
+    "ticker": "PZU",
+    "type": "buy",
+    "quantity": 80,
+    "price": 63.4,
+    "has_price": true
+  },
+  {
+    "order_id": "24428869",
+    "date": "2025-09-03",
+    "datetime": "2025-09-03T00:00:00",
+    "ticker": "KRUK",
+    "type": "buy",
+    "quantity": 10,
+    "price": 453.3,
+    "has_price": true
+  },
+  {
+    "order_id": "24428803",
+    "date": "2025-09-03",
+    "datetime": "2025-09-03T00:00:00",
+    "ticker": "BENEFIT",
+    "type": "buy",
+    "quantity": 1,
+    "price": 3255.0,
+    "has_price": true
+  },
+  {
+    "order_id": "24505121",
+    "date": "2025-09-15",
+    "datetime": "2025-09-15T00:00:00",
+    "ticker": "ETFBSPXPL",
+    "type": "buy",
+    "quantity": 1,
+    "price": 113.96,
+    "has_price": true
+  },
+  {
+    "order_id": "24648910",
+    "date": "2025-10-02",
+    "datetime": "2025-10-02T00:00:00",
+    "ticker": "KRUK",
+    "type": "buy",
+    "quantity": 6,
+    "price": 453.6,
+    "has_price": true
+  },
+  {
+    "order_id": "24645116",
+    "date": "2025-10-02",
+    "datetime": "2025-10-02T00:00:00",
+    "ticker": "PZU",
+    "type": "buy",
+    "quantity": 100,
+    "price": 55.2,
+    "has_price": true
+  },
+  {
+    "order_id": "24645024",
+    "date": "2025-10-02",
+    "datetime": "2025-10-02T00:00:00",
+    "ticker": "PKPCARGO",
+    "type": "sell",
+    "quantity": 500,
+    "price": 17.8,
+    "has_price": true
+  },
+  {
+    "order_id": "24654627",
+    "date": "2025-10-03",
+    "datetime": "2025-10-03T00:00:00",
+    "ticker": "MODIVO",
+    "type": "buy",
+    "quantity": 4,
+    "price": 168.3,
+    "has_price": true
+  },
+  {
+    "order_id": "24742187",
+    "date": "2025-10-15",
+    "datetime": "2025-10-15T00:00:00",
+    "ticker": "ETFBSPXPL",
+    "type": "buy",
+    "quantity": 4,
+    "price": 115.72,
+    "has_price": true
+  },
+  {
+    "order_id": "24778913",
+    "date": "2025-10-21",
+    "datetime": "2025-10-21T00:00:00",
+    "ticker": "MODIVO",
+    "type": "buy",
+    "quantity": 6,
+    "price": 153.1,
+    "has_price": true
+  },
+  {
+    "order_id": "24778904",
+    "date": "2025-10-21",
+    "datetime": "2025-10-21T00:00:00",
+    "ticker": "RYVU",
+    "type": "buy",
+    "quantity": 30,
+    "price": 25.8,
+    "has_price": true
+  },
+  {
+    "order_id": "24801846",
+    "date": "2025-10-23",
+    "datetime": "2025-10-23T00:00:00",
+    "ticker": "ETFBW20ST",
+    "type": "buy",
+    "quantity": 15,
+    "price": 222.45,
+    "has_price": true
+  },
+  {
+    "order_id": "24799113",
+    "date": "2025-10-23",
+    "datetime": "2025-10-23T00:00:00",
+    "ticker": "NEUCA",
+    "type": "sell",
+    "quantity": 5,
+    "price": 741.0,
+    "has_price": true
+  },
+  {
+    "order_id": "24821988",
+    "date": "2025-10-27",
+    "datetime": "2025-10-27T00:00:00",
+    "ticker": "PZU",
+    "type": "buy",
+    "quantity": 30,
+    "price": 57.8,
+    "has_price": true
+  },
+  {
+    "order_id": "24821979",
+    "date": "2025-10-27",
+    "datetime": "2025-10-27T00:00:00",
+    "ticker": "ETFBW20ST",
+    "type": "buy",
+    "quantity": 5,
+    "price": 220.7,
+    "has_price": true
+  },
+  {
+    "order_id": "24821944",
+    "date": "2025-10-27",
+    "datetime": "2025-10-27T00:00:00",
+    "ticker": "PKNORLEN",
+    "type": "sell",
+    "quantity": 50,
+    "price": 99.3,
+    "has_price": true
+  },
+  {
+    "order_id": "24826417",
+    "date": "2025-10-28",
+    "datetime": "2025-10-28T00:00:00",
+    "ticker": "BLOOBER",
+    "type": "buy",
+    "quantity": 76,
+    "price": 25.7,
+    "has_price": true
+  },
+  {
+    "order_id": "24826415",
+    "date": "2025-10-28",
+    "datetime": "2025-10-28T00:00:00",
+    "ticker": "TORPOL",
+    "type": "buy",
+    "quantity": 10,
+    "price": 49.85,
+    "has_price": true
+  },
+  {
+    "order_id": "24839943",
+    "date": "2025-10-29",
+    "datetime": "2025-10-29T00:00:00",
+    "ticker": "KRUK",
+    "type": "sell",
+    "quantity": 3,
+    "price": 471.1,
+    "has_price": true
+  },
+  {
+    "order_id": "24839861",
+    "date": "2025-10-29",
+    "datetime": "2025-10-29T00:00:00",
+    "ticker": "PKPCARGO",
+    "type": "sell",
+    "quantity": 100,
+    "price": 16.47,
+    "has_price": true
+  },
+  {
+    "order_id": "24848954",
+    "date": "2025-10-30",
+    "datetime": "2025-10-30T00:00:00",
+    "ticker": "MODIVO",
+    "type": "buy",
+    "quantity": 19,
+    "price": 154.0,
+    "has_price": true
+  },
+  {
+    "order_id": "24896015",
+    "date": "2025-11-06",
+    "datetime": "2025-11-06T00:00:00",
+    "ticker": "PZU",
+    "type": "sell",
+    "quantity": 170,
+    "price": 60.32,
+    "has_price": true
+  },
+  {
+    "order_id": "24918518",
+    "date": "2025-11-10",
+    "datetime": "2025-11-10T00:00:00",
+    "ticker": "MODIVO",
+    "type": "buy",
+    "quantity": 35,
+    "price": 143.0,
+    "has_price": true
+  },
+  {
+    "order_id": "24945196",
+    "date": "2025-11-13",
+    "datetime": "2025-11-13T00:00:00",
+    "ticker": "PZU",
+    "type": "sell",
+    "quantity": 140,
+    "price": 61.44,
+    "has_price": true
+  },
+  {
+    "order_id": "24954436",
+    "date": "2025-11-14",
+    "datetime": "2025-11-14T00:00:00",
+    "ticker": "TORPOL",
+    "type": "sell",
+    "quantity": 10,
+    "price": 56.4,
+    "has_price": true
+  },
+  {
+    "order_id": "24959822",
+    "date": "2025-11-17",
+    "datetime": "2025-11-17T00:00:00",
+    "ticker": "KRUK",
+    "type": "buy",
+    "quantity": 10,
+    "price": 461.2,
+    "has_price": true
+  },
+  {
+    "order_id": "24959821",
+    "date": "2025-11-17",
+    "datetime": "2025-11-17T00:00:00",
+    "ticker": "KLEPSYDRA",
+    "type": "sell",
+    "quantity": 1000,
+    "price": 8.1,
+    "has_price": true
+  },
+  {
+    "order_id": "25039429",
+    "date": "2025-11-26",
+    "datetime": "2025-11-26T00:00:00",
+    "ticker": "BENEFIT",
+    "type": "buy",
+    "quantity": 2,
+    "price": 3445.0,
+    "has_price": true
+  },
+  {
+    "order_id": "25039410",
+    "date": "2025-11-26",
+    "datetime": "2025-11-26T00:00:00",
+    "ticker": "BUDIMEX",
+    "type": "sell",
+    "quantity": 12,
+    "price": 623.6,
+    "has_price": true
+  },
+  {
+    "order_id": "25043399",
+    "date": "2025-11-27",
+    "datetime": "2025-11-27T00:00:00",
+    "ticker": "BENEFIT",
+    "type": "sell",
+    "quantity": 3,
+    "price": 3470.0,
+    "has_price": true
+  },
+  {
+    "order_id": "25080048",
+    "date": "2025-12-02",
+    "datetime": "2025-12-02T00:00:00",
+    "ticker": "PKPCARGO",
+    "type": "buy",
+    "quantity": 100,
+    "price": 14.45,
+    "has_price": true
+  },
+  {
+    "order_id": "25077630",
+    "date": "2025-12-02",
+    "datetime": "2025-12-02T00:00:00",
+    "ticker": "PKPCARGO",
+    "type": "buy",
+    "quantity": 100,
+    "price": 14.39,
+    "has_price": true
+  },
+  {
+    "order_id": "25077255",
+    "date": "2025-12-02",
+    "datetime": "2025-12-02T00:00:00",
+    "ticker": "PKPCARGO",
+    "type": "sell",
+    "quantity": 1090,
+    "price": 14.49,
+    "has_price": true
+  },
+  {
+    "order_id": "25077023",
+    "date": "2025-12-02",
+    "datetime": "2025-12-02T00:00:00",
+    "ticker": "LPP",
+    "type": "buy",
+    "quantity": 1,
+    "price": 16730.0,
+    "has_price": true
+  },
+  {
+    "order_id": "25073191",
+    "date": "2025-12-02",
+    "datetime": "2025-12-02T00:00:00",
+    "ticker": "DIAG",
+    "type": "buy",
+    "quantity": 42,
+    "price": 177.0,
+    "has_price": true
+  },
+  {
+    "order_id": "25088445",
+    "date": "2025-12-03",
+    "datetime": "2025-12-03T00:00:00",
+    "ticker": "LPP",
+    "type": "buy",
+    "quantity": 1,
+    "price": 16840.0,
+    "has_price": true
+  },
+  {
+    "order_id": "25086653",
+    "date": "2025-12-03",
+    "datetime": "2025-12-03T00:00:00",
+    "ticker": "PKNORLEN",
+    "type": "sell",
+    "quantity": 3,
+    "price": 92.7,
+    "has_price": true
+  },
+  {
+    "order_id": "25086641",
+    "date": "2025-12-03",
+    "datetime": "2025-12-03T00:00:00",
+    "ticker": "MCI",
+    "type": "sell",
+    "quantity": 4,
+    "price": 27.9,
+    "has_price": true
+  },
+  {
+    "order_id": "25086532",
+    "date": "2025-12-03",
+    "datetime": "2025-12-03T00:00:00",
+    "ticker": "PKPCARGO",
+    "type": "sell",
+    "quantity": 210,
+    "price": 13.85,
+    "has_price": true
+  },
+  {
+    "order_id": "25086519",
+    "date": "2025-12-03",
+    "datetime": "2025-12-03T00:00:00",
+    "ticker": "BLOOBER",
+    "type": "sell",
+    "quantity": 76,
+    "price": 26.65,
+    "has_price": true
+  },
+  {
+    "order_id": "25086515",
+    "date": "2025-12-03",
+    "datetime": "2025-12-03T00:00:00",
+    "ticker": "ETFBW20ST",
+    "type": "sell",
+    "quantity": 21,
+    "price": 223.0,
+    "has_price": true
+  },
+  {
+    "order_id": "25086342",
+    "date": "2025-12-03",
+    "datetime": "2025-12-03T00:00:00",
+    "ticker": "LPP",
+    "type": "buy",
+    "quantity": 1,
+    "price": 16830.0,
+    "has_price": true
+  },
+  {
+    "order_id": "25086170",
+    "date": "2025-12-03",
+    "datetime": "2025-12-03T00:00:00",
+    "ticker": "MODIVO",
+    "type": "sell",
+    "quantity": 64,
+    "price": 121.0,
+    "has_price": true
+  },
+  {
+    "order_id": "25100081",
+    "date": "2025-12-04",
+    "datetime": "2025-12-04T00:00:00",
+    "ticker": "DIAG",
+    "type": "sell",
+    "quantity": 41,
+    "price": 163.2,
+    "has_price": true
+  },
+  {
+    "order_id": "25122860",
+    "date": "2025-12-09",
+    "datetime": "2025-12-09T00:00:00",
+    "ticker": "PEKAO",
+    "type": "buy",
+    "quantity": 44,
+    "price": 199.3,
+    "has_price": true
+  },
+  {
+    "order_id": "25156544",
+    "date": "2025-12-12",
+    "datetime": "2025-12-12T00:00:00",
+    "ticker": "LPP",
+    "type": "sell",
+    "quantity": 3,
+    "price": 19090.0,
+    "has_price": true
+  },
+  {
+    "order_id": "25166892",
+    "date": "2025-12-15",
+    "datetime": "2025-12-15T00:00:00",
+    "ticker": "LPP",
+    "type": "buy",
+    "quantity": 1,
+    "price": 20390.0,
+    "has_price": true
+  },
+  {
+    "order_id": "25166113",
+    "date": "2025-12-15",
+    "datetime": "2025-12-15T00:00:00",
+    "ticker": "LPP",
+    "type": "buy",
+    "quantity": 1,
+    "price": 20080.0,
+    "has_price": true
+  },
+  {
+    "order_id": "25205934",
+    "date": "2025-12-17",
+    "datetime": "2025-12-17T00:00:00",
+    "ticker": "KGHM",
+    "type": "buy",
+    "quantity": 10,
+    "price": 259.2,
+    "has_price": true
+  },
+  {
+    "order_id": "25212415",
+    "date": "2025-12-18",
+    "datetime": "2025-12-18T00:00:00",
+    "ticker": "LPP",
+    "type": "buy",
+    "quantity": 1,
+    "price": 21060.0,
+    "has_price": true
+  },
+  {
+    "order_id": "25212398",
+    "date": "2025-12-18",
+    "datetime": "2025-12-18T00:00:00",
+    "ticker": "KRUK",
+    "type": "sell",
+    "quantity": 3,
+    "price": 478.8,
+    "has_price": true
+  },
+  {
+    "order_id": "25207242",
+    "date": "2025-12-18",
+    "datetime": "2025-12-18T00:00:00",
+    "ticker": "DIAG",
+    "type": "sell",
+    "quantity": 1,
+    "price": 166.1,
+    "has_price": true
+  },
+  {
+    "order_id": "25231927",
+    "date": "2025-12-22",
+    "datetime": "2025-12-22T00:00:00",
+    "ticker": "RYVU",
+    "type": "sell",
+    "quantity": 529,
+    "price": 25.0,
+    "has_price": true
+  },
+  {
+    "order_id": "25231800",
+    "date": "2025-12-22",
+    "datetime": "2025-12-22T00:00:00",
+    "ticker": "ECCGAMES",
+    "type": "sell",
+    "quantity": 500,
+    "price": 0.1985,
+    "has_price": true
+  },
+  {
+    "order_id": "25243794",
+    "date": "2025-12-23",
+    "datetime": "2025-12-23T00:00:00",
+    "ticker": "KGHM",
+    "type": "sell",
+    "quantity": 10,
+    "price": 272.4,
+    "has_price": true
+  },
+  {
+    "order_id": "25255001",
+    "date": "2025-12-29",
+    "datetime": "2025-12-29T00:00:00",
+    "ticker": "PEKAO",
+    "type": "sell",
+    "quantity": 20,
+    "price": 205.4,
+    "has_price": true
+  },
+  {
+    "order_id": "25264685",
+    "date": "2025-12-30",
+    "datetime": "2025-12-30T00:00:00",
+    "ticker": "GRODNO",
+    "type": "buy",
+    "quantity": 280,
+    "price": 11.2,
+    "has_price": true
+  },
+  {
+    "order_id": "25264681",
+    "date": "2025-12-30",
+    "datetime": "2025-12-30T00:00:00",
+    "ticker": "ENTER",
+    "type": "buy",
+    "quantity": 68,
+    "price": 58.0,
+    "has_price": true
+  },
+  {
+    "order_id": "25264678",
+    "date": "2025-12-30",
+    "datetime": "2025-12-30T00:00:00",
+    "ticker": "XTB",
+    "type": "buy",
+    "quantity": 70,
+    "price": 72.24,
+    "has_price": true
+  },
+  {
+    "order_id": "25337092",
+    "date": "2026-01-08",
+    "datetime": "2026-01-08T00:00:00",
+    "ticker": "XTB",
+    "type": "buy",
+    "quantity": 50,
+    "price": 71.68,
+    "has_price": true
+  },
+  {
+    "order_id": "25326636",
+    "date": "2026-01-08",
+    "datetime": "2026-01-08T00:00:00",
+    "ticker": "ENTER",
+    "type": "buy",
+    "quantity": 50,
+    "price": 65.2,
+    "has_price": true
+  },
+  {
+    "order_id": "25346307",
+    "date": "2026-01-09",
+    "datetime": "2026-01-09T00:00:00",
+    "ticker": "PEKAO",
+    "type": "sell",
+    "quantity": 24,
+    "price": 210.4,
+    "has_price": true
+  },
+  {
+    "order_id": "25341086",
+    "date": "2026-01-09",
+    "datetime": "2026-01-09T00:00:00",
+    "ticker": "GRODNO",
+    "type": "buy",
+    "quantity": 160,
+    "price": 12.1,
+    "has_price": true
+  },
+  {
+    "order_id": "25341071",
+    "date": "2026-01-09",
+    "datetime": "2026-01-09T00:00:00",
+    "ticker": "ENTER",
+    "type": "sell",
+    "quantity": 118,
+    "price": 62.6,
+    "has_price": true
+  },
+  {
+    "order_id": "25406375",
+    "date": "2026-01-16",
+    "datetime": "2026-01-16T00:00:00",
+    "ticker": "SYNEKTIK",
+    "type": "buy",
+    "quantity": 25,
+    "price": 299.0,
+    "has_price": true
+  },
+  {
+    "order_id": "25466385",
+    "date": "2026-01-22",
+    "datetime": "2026-01-22T00:00:00",
+    "ticker": "SEKO",
+    "type": "buy",
+    "quantity": 221,
+    "price": 9.86,
+    "has_price": true
+  },
+  {
+    "order_id": "25602671",
+    "date": "2026-02-05",
+    "datetime": "2026-02-05T00:00:00",
+    "ticker": "RAINBOW",
+    "type": "buy",
+    "quantity": 16,
+    "price": 157.5,
+    "has_price": true
+  },
+  {
+    "order_id": "25658597",
+    "date": "2026-02-13",
+    "datetime": "2026-02-13T00:00:00",
+    "ticker": "DOMDEV",
+    "type": "buy",
+    "quantity": 11,
+    "price": 277.0,
+    "has_price": true
+  },
+  {
+    "order_id": "25775556",
+    "date": "2026-03-02",
+    "datetime": "2026-03-02T00:00:00",
+    "ticker": "KRUK",
+    "type": "sell",
+    "quantity": 20,
+    "price": 463.1,
+    "has_price": true
+  },
+  {
+    "order_id": "25820365",
+    "date": "2026-03-05",
+    "datetime": "2026-03-05T00:00:00",
+    "ticker": "XTB",
+    "type": "sell",
+    "quantity": 120,
+    "price": 93.5,
+    "has_price": true
+  },
+  {
+    "order_id": "25831417",
+    "date": "2026-03-06",
+    "datetime": "2026-03-06T00:00:00",
+    "ticker": "LPP",
+    "type": "buy",
+    "quantity": 1,
+    "price": 19780.0,
+    "has_price": true
+  },
+  {
+    "order_id": "25894450",
+    "date": "2026-03-13",
+    "datetime": "2026-03-13T00:00:00",
+    "ticker": "LPP",
+    "type": "sell",
+    "quantity": 4,
+    "price": 19000.0,
+    "has_price": true
+  },
+  {
+    "order_id": "25952332",
+    "date": "2026-03-19",
+    "datetime": "2026-03-19T00:00:00",
+    "ticker": "XTB",
+    "type": "buy",
+    "quantity": 200,
+    "price": 95.0,
+    "has_price": true
+  },
+  {
+    "order_id": "26009675",
+    "date": "2026-03-24",
+    "datetime": "2026-03-24T00:00:00",
+    "ticker": "DOMDEV",
+    "type": "buy",
+    "quantity": 10,
+    "price": 229.0,
+    "has_price": true
+  },
+  {
+    "order_id": "26000825",
+    "date": "2026-03-24",
+    "datetime": "2026-03-24T00:00:00",
+    "ticker": "DOMDEV",
+    "type": "buy",
+    "quantity": 20,
+    "price": 238.0,
+    "has_price": true
+  },
+  {
+    "order_id": "26033742",
+    "date": "2026-03-26",
+    "datetime": "2026-03-26T00:00:00",
+    "ticker": "KRUK",
+    "type": "buy",
+    "quantity": 35,
+    "price": 436.0,
+    "has_price": true
+  },
+  {
+    "order_id": "26029539",
+    "date": "2026-03-26",
+    "datetime": "2026-03-26T00:00:00",
+    "ticker": "LPP",
+    "type": "buy",
+    "quantity": 1,
+    "price": 22160.0,
+    "has_price": true
+  },
+  {
+    "order_id": "26029243",
+    "date": "2026-03-26",
+    "datetime": "2026-03-26T00:00:00",
+    "ticker": "DOMDEV",
+    "type": "buy",
+    "quantity": 5,
+    "price": 235.0,
+    "has_price": true
+  },
+  {
+    "order_id": "26192627",
+    "date": "2026-04-15",
+    "datetime": "2026-04-15T00:00:00",
+    "ticker": "XTB",
+    "type": "sell",
+    "quantity": 50,
+    "price": 113.1,
+    "has_price": true
+  },
+  {
+    "order_id": "26187520",
+    "date": "2026-04-15",
+    "datetime": "2026-04-15T00:00:00",
+    "ticker": "XTB",
+    "type": "sell",
+    "quantity": 50,
+    "price": 111.62,
+    "has_price": true
+  },
+  {
+    "order_id": "26208610",
+    "date": "2026-04-17",
+    "datetime": "2026-04-17T00:00:00",
+    "ticker": "SYNEKTIK",
+    "type": "buy",
+    "quantity": 5,
+    "price": 298.6,
+    "has_price": true
+  },
+  {
+    "order_id": "26246131",
+    "date": "2026-04-22",
+    "datetime": "2026-04-22T00:00:00",
+    "ticker": "SYNEKTIK",
+    "type": "buy",
+    "quantity": 10,
+    "price": 292.0,
+    "has_price": true
+  },
+  {
+    "order_id": "26257668",
+    "date": "2026-04-23",
+    "datetime": "2026-04-23T00:00:00",
+    "ticker": "KRUK",
+    "type": "buy",
+    "quantity": 4,
+    "price": 488.0,
+    "has_price": true
+  },
+  {
+    "order_id": "26257667",
+    "date": "2026-04-23",
+    "datetime": "2026-04-23T00:00:00",
+    "ticker": "GRODNO",
+    "type": "buy",
+    "quantity": 40,
+    "price": 14.85,
+    "has_price": true
+  },
+  {
+    "order_id": "26303856",
+    "date": "2026-04-29",
+    "datetime": "2026-04-29T00:00:00",
+    "ticker": "XTB",
+    "type": "buy",
+    "quantity": 10,
+    "price": 101.1,
+    "has_price": true
+  },
+  {
+    "order_id": "26325940",
+    "date": "2026-05-04",
+    "datetime": "2026-05-04T00:00:00",
+    "ticker": "XTB",
+    "type": "buy",
+    "quantity": 30,
+    "price": 97.5,
+    "has_price": true
+  },
+  {
+    "order_id": "26392391",
+    "date": "2026-05-12",
+    "datetime": "2026-05-12T00:00:00",
+    "ticker": "LPP",
+    "type": "buy",
+    "quantity": 1,
+    "price": 20100.0,
+    "has_price": true
+  },
+  {
+    "order_id": "26484917",
+    "date": "2026-05-22",
+    "datetime": "2026-05-22T00:00:00",
+    "ticker": "KRUK",
+    "type": "buy",
+    "quantity": 5,
+    "price": 428.0,
+    "has_price": true
+  },
+  {
+    "order_id": "26555078",
+    "date": "2026-06-02",
+    "datetime": "2026-06-02T00:00:00",
+    "ticker": "SYNEKTIK",
+    "type": "buy",
+    "quantity": 10,
+    "price": 276.0,
+    "has_price": true
+  },
+  {
+    "order_id": "26590728",
+    "date": "2026-06-08",
+    "datetime": "2026-06-08T00:00:00",
+    "ticker": "SYNEKTIK",
+    "type": "sell",
+    "quantity": 50,
+    "price": 275.0,
+    "has_price": true
+  },
+  {
+    "order_id": "26590725",
+    "date": "2026-06-08",
+    "datetime": "2026-06-08T00:00:00",
+    "ticker": "DOMDEV",
+    "type": "sell",
+    "quantity": 36,
+    "price": 242.0,
+    "has_price": true
+  },
+  {
+    "order_id": "26590724",
+    "date": "2026-06-08",
+    "datetime": "2026-06-08T00:00:00",
+    "ticker": "XTB",
+    "type": "sell",
+    "quantity": 140,
+    "price": 104.0,
+    "has_price": true
+  },
+  {
+    "order_id": "26601833",
+    "date": "2026-06-09",
+    "datetime": "2026-06-09T00:00:00",
+    "ticker": "KRUK",
+    "type": "buy",
+    "quantity": 35,
+    "price": 397.0,
+    "has_price": true
+  },
+  {
+    "order_id": "26601607",
+    "date": "2026-06-09",
+    "datetime": "2026-06-09T00:00:00",
+    "ticker": "KRUK",
+    "type": "buy",
+    "quantity": 50,
+    "price": 399.0,
+    "has_price": true
+  },
+  {
+    "order_id": "26672523",
+    "date": "2026-06-17",
+    "datetime": "2026-06-17T00:00:00",
+    "ticker": "SYNEKTIK",
+    "type": "buy",
+    "quantity": 20,
+    "price": 320.0,
+    "has_price": true
+  },
+  {
+    "order_id": "26690487",
+    "date": "2026-06-18",
+    "datetime": "2026-06-18T00:00:00",
+    "ticker": "PKNORLEN",
+    "type": "buy",
+    "quantity": 10,
+    "price": 125.0,
+    "has_price": true
+  },
+  {
+    "order_id": "26686532",
+    "date": "2026-06-18",
+    "datetime": "2026-06-18T00:00:00",
+    "ticker": "PKNORLEN",
+    "type": "buy",
+    "quantity": 10,
+    "price": 129.32,
+    "has_price": true
+  },
+  {
+    "order_id": "26742045",
+    "date": "2026-06-25",
+    "datetime": "2026-06-25T00:00:00",
+    "ticker": "KOLEJKOWO",
+    "type": "buy",
+    "quantity": 13,
+    "price": 56.5,
+    "has_price": true
+  },
+  {
+    "order_id": "26772987",
+    "date": "2026-06-30",
+    "datetime": "2026-06-30T00:00:00",
+    "ticker": "KOLEJKOWO",
+    "type": "buy",
+    "quantity": 40,
+    "price": 57.5,
+    "has_price": true
+  },
+  {
+    "order_id": "26769563",
+    "date": "2026-06-30",
+    "datetime": "2026-06-30T00:00:00",
+    "ticker": "SYNEKTIK",
+    "type": "sell",
+    "quantity": 20,
+    "price": 332.0,
+    "has_price": true
+  },
+  {
+    "order_id": "26786018",
+    "date": "2026-07-02",
+    "datetime": "2026-07-02T00:00:00",
+    "ticker": "RYVU",
+    "type": "buy",
+    "quantity": 200,
+    "price": 16.3,
+    "has_price": true
+  },
+  {
+    "order_id": "26794484",
+    "date": "2026-07-03",
+    "datetime": "2026-07-03T00:00:00",
+    "ticker": "RYVU",
+    "type": "buy",
+    "quantity": 83,
+    "price": 15.6,
+    "has_price": true
+  },
+  {
+    "order_id": "26846352",
+    "date": "2026-07-10",
+    "datetime": "2026-07-10T00:00:00",
+    "ticker": "XTB",
+    "type": "buy",
+    "quantity": 4,
+    "price": 128.52,
+    "has_price": true
+  },
+  {
+    "order_id": "26958669",
+    "date": "2026-07-24",
+    "datetime": "2026-07-24T00:00:00",
+    "ticker": "DEKPOL",
+    "type": "buy",
+    "quantity": 12,
+    "price": 69.8,
+    "has_price": true
+  },
+  {
+    "order_id": "26950189",
+    "date": "2026-07-24",
+    "datetime": "2026-07-24T00:00:00",
+    "ticker": "PKNORLEN",
+    "type": "sell",
+    "quantity": 10,
+    "price": 156.0,
+    "has_price": true
+  },
+  {
+    "order_id": "26973316",
+    "date": "2026-07-28",
+    "datetime": "2026-07-28T00:00:00",
+    "ticker": "KRUK",
+    "type": "sell",
+    "quantity": 20,
+    "price": 430.6,
+    "has_price": true
+  },
+  {
+    "order_id": "27013100",
+    "date": "2026-08-03",
+    "datetime": "2026-08-03T00:00:00",
+    "ticker": "ETFBW20TR",
+    "type": "buy",
+    "quantity": 20,
+    "price": 80.76,
+    "has_price": true
+  },
+  {
+    "order_id": "27010320",
+    "date": "2026-08-03",
+    "datetime": "2026-08-03T00:00:00",
+    "ticker": "MODIVO",
+    "type": "buy",
+    "quantity": 45,
+    "price": 94.52,
+    "has_price": true
+  },
+  {
+    "order_id": "27020470",
+    "date": "2026-08-04",
+    "datetime": "2026-08-04T00:00:00",
+    "ticker": "SYNEKTIK",
+    "type": "buy",
+    "quantity": 14,
+    "price": 366.6,
+    "has_price": true
+  },
+  {
+    "order_id": "27075411",
+    "date": "2026-08-10",
+    "datetime": "2026-08-10T00:00:00",
+    "ticker": "RAINBOW",
+    "type": "sell",
+    "quantity": 16,
+    "price": 147.6,
+    "has_price": true
+  },
+  {
+    "order_id": "27071046",
+    "date": "2026-08-10",
+    "datetime": "2026-08-10T00:00:00",
+    "ticker": "XTB",
+    "type": "buy",
+    "quantity": 10,
+    "price": 163.22,
+    "has_price": true
+  },
+  {
+    "order_id": "27071027",
+    "date": "2026-08-10",
+    "datetime": "2026-08-10T00:00:00",
+    "ticker": "GPW",
+    "type": "buy",
+    "quantity": 10,
+    "price": 106.5,
+    "has_price": true
+  },
+  {
+    "order_id": "27065438",
+    "date": "2026-08-10",
+    "datetime": "2026-08-10T00:00:00",
+    "ticker": "PKNORLEN",
+    "type": "sell",
+    "quantity": 10,
+    "price": 149.06,
+    "has_price": true
+  },
+  {
+    "order_id": "27076274",
+    "date": "2026-08-11",
+    "datetime": "2026-08-11T00:00:00",
+    "ticker": "NEWAG",
+    "type": "buy",
+    "quantity": 42,
+    "price": 96.0,
+    "has_price": true
+  },
+  {
+    "order_id": "27076272",
+    "date": "2026-08-11",
+    "datetime": "2026-08-11T00:00:00",
+    "ticker": "KOLEJKOWO",
+    "type": "buy",
+    "quantity": 25,
+    "price": 56.0,
+    "has_price": true
+  },
+  {
+    "order_id": "27086901",
+    "date": "2026-08-12",
+    "datetime": "2026-08-12T00:00:00",
+    "ticker": "KOLEJKOWO",
+    "type": "sell",
+    "quantity": 55,
+    "price": 53.0,
+    "has_price": true
+  },
+  {
+    "order_id": "27106115",
+    "date": "2026-08-14",
+    "datetime": "2026-08-14T00:00:00",
+    "ticker": "GPW",
+    "type": "buy",
+    "quantity": 29,
+    "price": 101.9,
+    "has_price": true
+  },
+  {
+    "order_id": "27165393",
+    "date": "2026-08-24",
+    "datetime": "2026-08-24T00:00:00",
+    "ticker": "DOMDEV",
+    "type": "sell",
+    "quantity": 5,
+    "price": 251.0,
+    "has_price": true
+  },
+  {
+    "order_id": "27178277",
+    "date": "2026-08-25",
+    "datetime": "2026-08-25T00:00:00",
+    "ticker": "SYNEKTIK",
+    "type": "buy",
+    "quantity": 10,
+    "price": 338.0,
+    "has_price": true
+  },
+  {
+    "order_id": "27175218",
+    "date": "2026-08-25",
+    "datetime": "2026-08-25T00:00:00",
+    "ticker": "NEWAG",
+    "type": "sell",
+    "quantity": 42,
+    "price": 92.5,
+    "has_price": true
+  },
+  {
+    "order_id": "27175216",
+    "date": "2026-08-25",
+    "datetime": "2026-08-25T00:00:00",
+    "ticker": "MODIVO",
+    "type": "sell",
+    "quantity": 45,
+    "price": 89.0,
+    "has_price": true
+  },
+  {
+    "order_id": "27206957",
+    "date": "2026-08-28",
+    "datetime": "2026-08-28T00:00:00",
+    "ticker": "DOMDEV",
+    "type": "sell",
+    "quantity": 5,
+    "price": 240.0,
+    "has_price": true
+  },
+  {
+    "order_id": "27227197",
+    "date": "2026-09-01",
+    "datetime": "2026-09-01T00:00:00",
+    "ticker": "KGHM",
+    "type": "buy",
+    "quantity": 1,
+    "price": 357.0,
+    "has_price": true
+  },
+  {
+    "order_id": "27227196",
+    "date": "2026-09-01",
+    "datetime": "2026-09-01T00:00:00",
+    "ticker": "PKNORLEN",
+    "type": "buy",
+    "quantity": 4,
+    "price": 154.5,
+    "has_price": true
+  },
+  {
+    "order_id": "27245887",
+    "date": "2026-09-02",
+    "datetime": "2026-09-02T00:00:00",
+    "ticker": "LPP",
+    "type": "buy",
+    "quantity": 1,
+    "price": 20920.0,
+    "has_price": true
+  },
+  {
+    "order_id": "27245870",
+    "date": "2026-09-02",
+    "datetime": "2026-09-02T00:00:00",
+    "ticker": "GPW",
+    "type": "sell",
+    "quantity": 5,
+    "price": 94.95,
+    "has_price": true
+  },
+  {
+    "order_id": "27245857",
+    "date": "2026-09-02",
+    "datetime": "2026-09-02T00:00:00",
+    "ticker": "ETFBW20TR",
+    "type": "sell",
+    "quantity": 21,
+    "price": 82.31,
+    "has_price": true
+  },
+  {
+    "order_id": "27245840",
+    "date": "2026-09-02",
+    "datetime": "2026-09-02T00:00:00",
+    "ticker": "XTB",
+    "type": "sell",
+    "quantity": 14,
+    "price": 173.1,
+    "has_price": true
+  },
+  {
+    "order_id": "27240066",
+    "date": "2026-09-02",
+    "datetime": "2026-09-02T00:00:00",
+    "ticker": "KRUK",
+    "type": "sell",
+    "quantity": 2,
+    "price": 392.2,
+    "has_price": true
+  },
+  {
+    "order_id": "27240013",
+    "date": "2026-09-02",
+    "datetime": "2026-09-02T00:00:00",
+    "ticker": "KRUK",
+    "type": "sell",
+    "quantity": 25,
+    "price": 394.3,
+    "has_price": true
+  },
+  {
+    "order_id": "27262088",
+    "date": "2026-09-03",
+    "datetime": "2026-09-03T00:00:00",
+    "ticker": "KRUK",
+    "type": "buy",
+    "quantity": 4,
+    "price": 396.5,
+    "has_price": true
+  },
+  {
+    "order_id": "27250997",
+    "date": "2026-09-03",
+    "datetime": "2026-09-03T00:00:00",
+    "ticker": "KGHM",
+    "type": "buy",
+    "quantity": 2,
+    "price": 343.2,
+    "has_price": true
+  },
+  {
+    "order_id": "27250993",
+    "date": "2026-09-03",
+    "datetime": "2026-09-03T00:00:00",
+    "ticker": "DEKPOL",
+    "type": "buy",
+    "quantity": 19,
+    "price": 71.4,
+    "has_price": true
+  }
+]

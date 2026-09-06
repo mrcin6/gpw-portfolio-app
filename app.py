@@ -383,6 +383,161 @@ def compute_ing_holdings(transactions: list) -> tuple:
     return holdings, entry_prices
 
 
+def parse_erste_orders_csv(file_obj) -> list:
+    """
+    Parse Erste BM 'Raport_historia_zlecen_*.csv'.
+    Columns: Id zlecenia;Walor;Giełda;Waluta notowania;Oferta;Ilość;Ilość wykonana;
+             Typ zlecenia;Limit ceny;Limit aktywacji;Waluta limitu;Stan;Ważność
+    Returns list of transaction dicts. PKC orders get price=None / has_price=False.
+    """
+    import io as _io
+    raw = file_obj.read()
+    for enc in ("utf-8-sig", "utf-8", "cp1250", "iso-8859-2"):
+        try:
+            content = raw.decode(enc)
+            break
+        except UnicodeDecodeError:
+            content = None
+    if content is None:
+        raise ValueError("Nie można odczytać pliku — nieznane kodowanie.")
+
+    transactions = []
+    for line in content.splitlines():
+        line = line.strip()
+        if not line or line.startswith("Id zlecenia") or line.startswith("﻿Id"):
+            continue
+        parts = line.split(";")
+        if len(parts) < 13:
+            continue
+        order_id  = parts[0].strip()
+        ticker    = parts[1].strip()
+        oferta    = parts[4].strip()
+        qty_str   = parts[6].strip()   # Ilość wykonana
+        price_str = parts[8].strip()   # Limit ceny
+        stan      = parts[11].strip()
+        date_str  = parts[12].strip()
+        if stan != "Zrealizowane" or not ticker or not date_str:
+            continue
+        try:
+            qty = int(qty_str)
+        except ValueError:
+            continue
+        if qty <= 0:
+            continue
+        tx_type = "buy" if oferta == "Kupno" else "sell"
+        has_price = price_str not in ("", "PKC")
+        price = None
+        if has_price:
+            try:
+                price = float(price_str.replace(",", "."))
+            except ValueError:
+                has_price = False
+        transactions.append({
+            "order_id":  order_id,
+            "date":      date_str,
+            "datetime":  f"{date_str}T00:00:00",
+            "ticker":    ticker,
+            "type":      tx_type,
+            "quantity":  qty,
+            "price":     price,
+            "has_price": has_price,
+        })
+    return transactions
+
+
+def merge_erste_transactions(existing: list, new_txs: list) -> tuple:
+    """Merge Erste orders, deduplicate by order_id. Returns (merged, added_count)."""
+    existing_ids = {t["order_id"] for t in existing}
+    added = [t for t in new_txs if t["order_id"] not in existing_ids]
+    return existing + added, len(added)
+
+
+def compute_erste_pnl(transactions: list, live_prices: dict) -> dict:
+    """
+    VWAP-based P&L from Erste order history.
+    PKC buys (no price): added to position qty; cost treated as avg_cost × qty
+    so they don't inflate the VWAP but do dilute it if avg_cost > 0.
+    Returns dict with realized_by_quarter, unrealized_by_ticker, totals.
+    """
+    from collections import defaultdict
+    sorted_txs = sorted(transactions, key=lambda t: t["datetime"])
+    book = {}   # {ticker: {qty, cost_basis, avg_cost}}
+    realized_by_q = defaultdict(float)
+    total_invested = 0.0
+    total_proceeds = 0.0
+    pkc_count = 0
+    pkc_tickers = set()
+
+    for tx in sorted_txs:
+        tkr   = tx["ticker"]
+        qty   = tx["quantity"]
+        price = tx["price"]
+        quarter = str(pd.Period(tx["date"], freq="Q"))
+
+        if tx["type"] == "buy":
+            if price is not None:
+                cost = qty * price
+                total_invested += cost
+                if tkr in book:
+                    nq = book[tkr]["qty"] + qty
+                    nc = book[tkr]["cost_basis"] + cost
+                    book[tkr] = {"qty": nq, "cost_basis": nc, "avg_cost": nc / nq}
+                else:
+                    book[tkr] = {"qty": qty, "cost_basis": cost, "avg_cost": price}
+            else:
+                pkc_count += 1
+                pkc_tickers.add(tkr)
+                if tkr in book:
+                    avg = book[tkr]["avg_cost"]
+                    nq  = book[tkr]["qty"] + qty
+                    nc  = nq * avg
+                    book[tkr] = {"qty": nq, "cost_basis": nc, "avg_cost": avg}
+                else:
+                    book[tkr] = {"qty": qty, "cost_basis": 0.0, "avg_cost": 0.0}
+
+        elif tx["type"] == "sell" and price is not None:
+            total_proceeds += qty * price
+            if tkr in book and book[tkr]["qty"] > 0:
+                avg  = book[tkr]["avg_cost"]
+                pnl  = qty * (price - avg)
+                realized_by_q[quarter] += pnl
+                nq = book[tkr]["qty"] - qty
+                if nq <= 0:
+                    del book[tkr]
+                else:
+                    book[tkr]["qty"] = nq
+                    book[tkr]["cost_basis"] = nq * avg
+
+    unrealized_by_ticker = {}
+    for tkr, pos in book.items():
+        cur = live_prices.get(tkr)
+        upnl = pos["qty"] * (cur - pos["avg_cost"]) if cur and pos["avg_cost"] > 0 else None
+        unrealized_by_ticker[tkr] = {
+            "qty":          pos["qty"],
+            "avg_cost":     pos["avg_cost"],
+            "current_price": cur,
+            "unrealized_pnl": upnl,
+            "cost_basis":   pos["cost_basis"],
+            "has_pkc":      tkr in pkc_tickers,
+        }
+
+    total_realized   = sum(realized_by_q.values())
+    total_unrealized = sum(
+        v["unrealized_pnl"] for v in unrealized_by_ticker.values()
+        if v["unrealized_pnl"] is not None
+    )
+    return {
+        "realized_by_quarter":  dict(realized_by_q),
+        "unrealized_by_ticker": unrealized_by_ticker,
+        "total_realized":       total_realized,
+        "total_unrealized":     total_unrealized,
+        "total_invested":       total_invested,
+        "total_proceeds":       total_proceeds,
+        "pkc_count":            pkc_count,
+        "pkc_tickers":          pkc_tickers,
+    }
+
+
 def parse_bos_orders_pdf(pdf_path: str, account_label: str = "") -> list:
     """
     Parses DM BOŚ 'Historia zleceń' PDF (IKE or IKZE account).
@@ -1589,7 +1744,7 @@ with tab3:
     elif selected_portfolio == "ikze":
         _exp_label = "📥 Wgraj Historię Zleceń DM BOŚ (IKE + IKZE)"
     else:
-        _exp_label = "📥 Wgraj raport kwartalny PDF (Erste BM)"
+        _exp_label = "📥 Historia zleceń Erste BM (CSV)"
     with st.expander(_exp_label):
         if selected_portfolio == "ikze":
             _tab_labels = ["📑 Historia zleceń DM BOŚ (IKE + IKZE)", "✏️ Ręczna edycja"]
@@ -1597,15 +1752,73 @@ with tab3:
             upload_tab_pdf    = _upload_tabs[0]
             upload_tab_manual = _upload_tabs[1]
         elif selected_portfolio == "erste":
-            _tab_labels = ["📑 PDF — Raport kwartalny", "✏️ Ręczna edycja"]
+            _tab_labels = ["📄 Historia zleceń (CSV)", "✏️ Ręczna edycja"]
             _upload_tabs = st.tabs(_tab_labels)
-            upload_tab_pdf    = _upload_tabs[0]
+            upload_tab_orders = _upload_tabs[0]
             upload_tab_manual = _upload_tabs[1]
-        else:  # ing — brak PDF kwartalnego, tylko ręczna edycja
+            upload_tab_pdf    = None
+        else:  # ing
             _tab_labels = ["✏️ Ręczna edycja"]
             _upload_tabs = st.tabs(_tab_labels)
             upload_tab_manual = _upload_tabs[0]
             upload_tab_pdf    = None
+            upload_tab_orders = None
+
+        # ── ERSTE: Historia zleceń CSV ────────────────────────────────────────
+        if selected_portfolio == "erste":
+            with upload_tab_orders:
+                st.markdown("""
+                <div class="note-card">
+                  <div class="note-bar note-bar-info"></div>
+                  <div class="note-body" style="font-size:12px;">
+                    Wgraj plik <b>Raport_historia_zlecen_*.csv</b> z Erste BM
+                    (Mój Erste → Historia zleceń → Eksport CSV).<br>
+                    Każdy import dodaje tylko <em>nowe</em> zlecenia — poprzednia historia jest zachowana.<br>
+                    Status <em>Stan = Zrealizowane</em> jest wymagany. Zlecenia PKC (bez ceny) są
+                    uwzględniane ilościowo, lecz wykluczone z kalkulacji zysku.
+                  </div>
+                </div>""", unsafe_allow_html=True)
+                # Load existing Erste transactions
+                _e_existing = []
+                if os.path.exists(TRANSACTIONS_PATH):
+                    try:
+                        with open(TRANSACTIONS_PATH, "r") as _f:
+                            _e_existing = json.load(_f)
+                        _e_dates = sorted({t["date"] for t in _e_existing})
+                        _e_last  = _e_dates[-1] if _e_dates else "—"
+                        _e_first = _e_dates[0]  if _e_dates else "—"
+                        st.info(f"Baza zleceń Erste: **{len(_e_existing)}** rekordów · zakres: {_e_first} → {_e_last} · następny plik od: **{_e_last}**")
+                    except Exception:
+                        pass
+                _e_uploaded = st.file_uploader(
+                    "Wybierz plik Raport_historia_zlecen_*.csv",
+                    type=["csv"], key="erste_orders_uploader"
+                )
+                if _e_uploaded is not None:
+                    _e_fid = f"erste_{_e_uploaded.name}_{_e_uploaded.size}"
+                    if st.session_state.get("_erste_orders_id") == _e_fid:
+                        st.success(f"Plik {_e_uploaded.name} już wczytany — dane są aktualne.")
+                    else:
+                        try:
+                            with st.spinner("Przetwarzanie historii zleceń Erste..."):
+                                _e_new = parse_erste_orders_csv(_e_uploaded)
+                                _e_merged, _e_added = merge_erste_transactions(_e_existing, _e_new)
+                            with open(TRANSACTIONS_PATH, "w") as _f:
+                                json.dump(
+                                    sorted(_e_merged, key=lambda t: t["datetime"]),
+                                    _f, indent=2, ensure_ascii=False
+                                )
+                            _e_pkc = sum(1 for t in _e_new if not t["has_price"])
+                            _e_dup = len(_e_new) - _e_added
+                            st.success(
+                                f"Dodano {_e_added} nowych zleceń ({len(_e_merged)} łącznie)."
+                                + (f" Pominięto {_e_dup} duplikatów." if _e_dup > 0 else "")
+                                + (f" Uwaga: {_e_pkc} zleceń PKC bez ceny." if _e_pkc > 0 else "")
+                            )
+                            st.session_state["_erste_orders_id"] = _e_fid
+                            st.rerun()
+                        except Exception as e:
+                            st.error(f"Błąd przetwarzania pliku zleceń: {e}")
 
         # ── MANUAL EDITOR (primary for ING, fallback for others) ──────────────
         with upload_tab_manual:
@@ -1838,202 +2051,344 @@ with tab3:
         except Exception:
             pass
 
-    # ── SEKCJA: WYNIKI KWARTALNE ─────────────────────────────────────────────
+    # ── SEKCJA: WYNIKI ───────────────────────────────────────────────────────
     _section_divider()
-    st.markdown('<div class="uxr-subheader"><div class="uxr-subheader-bar"></div><div class="uxr-subheader-text">📅 Wyniki Kwartalne</div></div>', unsafe_allow_html=True)
 
-    if df_history.empty:
-        st.markdown('<div class="note-card"><div class="note-bar note-bar-warn"></div><div class="note-body">Brak danych historycznych. Wgraj raport CSV lub PDF w sekcji powyżej.</div></div>', unsafe_allow_html=True)
+    if selected_portfolio == "erste":
+        # ════════════════════════════════════════════════════════════════
+        # ERSTE — P&L z historii zleceń (Raport_historia_zlecen_*.csv)
+        # ════════════════════════════════════════════════════════════════
+        st.markdown('<div class="uxr-subheader"><div class="uxr-subheader-bar"></div><div class="uxr-subheader-text">📊 Wyniki Inwestycyjne (historia zleceń)</div></div>', unsafe_allow_html=True)
+
+        _e_txs = []
+        if os.path.exists(TRANSACTIONS_PATH):
+            try:
+                with open(TRANSACTIONS_PATH, "r") as _f:
+                    _e_txs = json.load(_f)
+            except Exception:
+                pass
+
+        if not _e_txs:
+            st.markdown('<div class="note-card"><div class="note-bar note-bar-warn"></div><div class="note-body">Brak historii zleceń. Wgraj plik <b>Raport_historia_zlecen_*.csv</b> w ekspanderze powyżej.</div></div>', unsafe_allow_html=True)
+        else:
+            _e_dates     = sorted({t["date"] for t in _e_txs})
+            _e_last_date = _e_dates[-1]
+            _e_live_px   = st.session_state.get("live_prices", {})
+            _e_pnl       = compute_erste_pnl(_e_txs, _e_live_px)
+
+            # ── Ostatnia data danych ──────────────────────────────────────
+            st.markdown(f"""
+            <div class="note-card" style="margin-bottom:12px">
+              <div class="note-bar" style="background:#cde200;"></div>
+              <div class="note-body">
+                <b>Ostatnia data raportu:</b> {_e_last_date} &nbsp;|&nbsp;
+                Wgraj następny plik od tej daty włącznie.
+                &nbsp;·&nbsp; Łącznie: <b>{len(_e_txs)}</b> zleceń
+                ({_e_dates[0]} → {_e_last_date})
+              </div>
+            </div>""", unsafe_allow_html=True)
+
+            # ── PKC warning ───────────────────────────────────────────────
+            if _e_pnl["pkc_count"] > 0:
+                _pkc_tickers_str = ", ".join(sorted(_e_pnl["pkc_tickers"]))
+                st.markdown(f"""
+                <div class="note-card">
+                  <div class="note-bar note-bar-warn"></div>
+                  <div class="note-body" style="font-size:12px;">
+                    <b>Uwaga:</b> {_e_pnl["pkc_count"]} zleceń PKC (cena rynkowa bez podanej wartości)
+                    uwzględniono ilościowo, lecz ich koszt nabycia potraktowano jako 0 zł.
+                    Zysk dla tych tickerów może być zawyżony: <em>{_pkc_tickers_str}</em>
+                  </div>
+                </div>""", unsafe_allow_html=True)
+
+            _e_total    = _e_pnl["total_realized"] + _e_pnl["total_unrealized"]
+            _e_ret_pct  = (_e_total / _e_pnl["total_invested"] * 100
+                           if _e_pnl["total_invested"] > 0 else 0.0)
+            _e_sign     = "delta-plus" if _e_total >= 0 else "delta-minus"
+            _e_r_sign   = "delta-plus" if _e_pnl["total_realized"] >= 0 else "delta-minus"
+            _e_u_sign   = "delta-plus" if _e_pnl["total_unrealized"] >= 0 else "delta-minus"
+
+            # ── KPI cards ─────────────────────────────────────────────────
+            st.markdown(f"""
+            <div class="metrics-grid">
+              <div class="metric-card" style="border-left-color:#cde200;">
+                <div class="metric-title">Zysk łącznie</div>
+                <div class="metric-value {_e_sign}">{_e_total:+,.2f} PLN</div>
+                <div class="metric-delta {_e_sign}">{_e_ret_pct:+.2f}% zwrotu</div>
+              </div>
+              <div class="metric-card" style="border-left-color:#27ae60;">
+                <div class="metric-title">Zysk zrealizowany</div>
+                <div class="metric-value {_e_r_sign}">{_e_pnl["total_realized"]:+,.2f} PLN</div>
+                <div class="metric-delta" style="color:#808080;">Zamknięte pozycje</div>
+              </div>
+              <div class="metric-card" style="border-left-color:#5B8DEF;">
+                <div class="metric-title">Zysk niezrealizowany</div>
+                <div class="metric-value {_e_u_sign}">{_e_pnl["total_unrealized"]:+,.2f} PLN</div>
+                <div class="metric-delta" style="color:#808080;">Bieżące pozycje</div>
+              </div>
+              <div class="metric-card" style="border-left-color:#FF9F43;">
+                <div class="metric-title">Zainwestowano (LIMIT)</div>
+                <div class="metric-value">{_e_pnl["total_invested"]:,.2f} PLN</div>
+                <div class="metric-delta" style="color:#808080;">Wpływy ze sprzedaży: {_e_pnl["total_proceeds"]:,.2f} PLN</div>
+              </div>
+            </div>""", unsafe_allow_html=True)
+
+            _section_divider()
+
+            # ── Quarterly realized P&L chart ──────────────────────────────
+            st.markdown('<div class="uxr-subheader"><div class="uxr-subheader-bar"></div><div class="uxr-subheader-text">📈 Zysk zrealizowany per kwartał</div></div>', unsafe_allow_html=True)
+
+            _e_rq = _e_pnl["realized_by_quarter"]
+            if _e_rq:
+                _e_q_sorted = sorted(_e_rq.keys())
+                _e_q_vals   = [_e_rq[q] for q in _e_q_sorted]
+                _e_q_cum    = []
+                _cum = 0.0
+                for v in _e_q_vals:
+                    _cum += v
+                    _e_q_cum.append(_cum)
+                _e_bar_clr  = ["#cde200" if v >= 0 else "#FF5C5C" for v in _e_q_vals]
+
+                _fig_e = go.Figure()
+                _fig_e.add_trace(go.Bar(
+                    x=_e_q_sorted, y=_e_q_vals,
+                    name="Zysk zrealizowany",
+                    marker_color=_e_bar_clr,
+                    hovertemplate="<b>%{x}</b><br>Zysk: %{y:+,.0f} PLN<extra></extra>",
+                ))
+                _fig_e.add_trace(go.Scatter(
+                    x=_e_q_sorted, y=_e_q_cum,
+                    name="Narastająco (zrealizowany)",
+                    mode="lines+markers",
+                    line=dict(color="#5B8DEF", width=2.5),
+                    marker=dict(size=9, color="#5B8DEF"),
+                    hovertemplate="<b>%{x}</b><br>Narastająco: %{y:+,.0f} PLN<extra></extra>",
+                ))
+                _fig_e.add_hline(y=0, line_color="#d0d0d0", line_width=1)
+                _fig_e.update_layout(
+                    title="Zysk zrealizowany i narastający per kwartał",
+                    hovermode="x unified",
+                    margin=dict(l=10, r=10, t=50, b=10),
+                    paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
+                    font=dict(family="Poppins, sans-serif", color="#1a1a1a"),
+                    title_font=dict(family="Poppins, sans-serif", size=14, color="#131f33"),
+                    legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1),
+                    xaxis=dict(gridcolor="#f0f0f0"),
+                    yaxis=dict(title="PLN", gridcolor="#f0f0f0", tickformat=",.0f"),
+                )
+                st.plotly_chart(_fig_e, use_container_width=True)
+
+                # ── Quarterly table ───────────────────────────────────────
+                st.markdown('<div class="uxr-subheader"><div class="uxr-subheader-bar"></div><div class="uxr-subheader-text">📋 Tabela wyników per kwartał</div></div>', unsafe_allow_html=True)
+                _e_tbl_rows = ""
+                _e_cum2 = 0.0
+                for _qstr in _e_q_sorted:
+                    _qv   = _e_rq[_qstr]
+                    _e_cum2 += _qv
+                    _pc   = "#27ae60" if _qv >= 0 else "#c0392b"
+                    _cc   = "#27ae60" if _e_cum2 >= 0 else "#c0392b"
+                    _e_tbl_rows += f"""<tr>
+                      <td><b>{_qstr}</b></td>
+                      <td style="text-align:right;color:{_pc};font-weight:600">{_qv:+,.2f} zł</td>
+                      <td style="text-align:right;color:{_cc};font-weight:600">{_e_cum2:+,.2f} zł</td>
+                    </tr>"""
+                _e_tbl_h = 56 + 44 * len(_e_q_sorted)
+                components.html(f"""
+                <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+                <style>
+                  .qt{{border-collapse:collapse;width:100%;font-family:Poppins,sans-serif;font-size:13px;}}
+                  .qt th{{background:#131f33;color:#fff;padding:9px 14px;white-space:nowrap;text-align:right;}}
+                  .qt th:first-child{{text-align:left;}}
+                  .qt td{{padding:9px 14px;border-bottom:1px solid #f0f0f0;vertical-align:middle;}}
+                  .qt tbody tr:last-child td{{border-bottom:2px solid #131f33;}}
+                  .qt tbody tr:hover td{{background:#f8f8f2;}}
+                </style>
+                <table class="qt">
+                  <thead><tr>
+                    <th>Kwartał</th>
+                    <th>Zysk zrealizowany (PLN)</th>
+                    <th>Narastająco (PLN)</th>
+                  </tr></thead>
+                  <tbody>{_e_tbl_rows}</tbody>
+                </table>""", height=_e_tbl_h)
+            else:
+                st.info("Brak zrealizowanych transakcji z ceną — wykres będzie dostępny po wgraniu pliku CSV z historią zleceń.")
+
+            # ── Holdings unrealized P&L table ──────────────────────────────
+            _section_divider()
+            st.markdown('<div class="uxr-subheader"><div class="uxr-subheader-bar"></div><div class="uxr-subheader-text">📌 Bieżące pozycje — zysk niezrealizowany</div></div>', unsafe_allow_html=True)
+            _e_unr = _e_pnl["unrealized_by_ticker"]
+            if _e_unr:
+                if not _e_live_px:
+                    st.markdown('<div class="note-card"><div class="note-bar note-bar-warn"></div><div class="note-body" style="font-size:12px;">Wgraj wykaz instrumentów CSV w Tab 2 aby zobaczyć bieżące kursy i zysk niezrealizowany.</div></div>', unsafe_allow_html=True)
+                _e_unr_rows = ""
+                for _tkr, _pos in sorted(_e_unr.items(), key=lambda x: (x[1]["unrealized_pnl"] or 0)):
+                    _u   = _pos["unrealized_pnl"]
+                    _pct = ((_pos["current_price"] - _pos["avg_cost"]) / _pos["avg_cost"] * 100
+                            if _pos["avg_cost"] > 0 and _pos["current_price"] else None)
+                    _uc  = "#27ae60" if (_u or 0) >= 0 else "#c0392b"
+                    _upnl_str = f'<span style="color:{_uc};font-weight:600">{_u:+,.2f} zł</span>' if _u is not None else '<span style="color:#aaa">n/d</span>'
+                    _pct_str  = f'<span style="color:{_uc}">{_pct:+.2f}%</span>' if _pct is not None else '<span style="color:#aaa">—</span>'
+                    _pkc_flag = ' <span style="font-size:9px;background:#FF9F43;color:#fff;border-radius:3px;padding:1px 5px;">PKC</span>' if _pos["has_pkc"] else ""
+                    _cur_str  = f"{_pos['current_price']:,.2f} zł" if _pos["current_price"] else "—"
+                    _avg_str  = f"{_pos['avg_cost']:,.2f} zł" if _pos["avg_cost"] > 0 else '<span style="color:#aaa">PKC</span>'
+                    _e_unr_rows += f"""<tr>
+                      <td><b>{_tkr}{_pkc_flag}</b></td>
+                      <td style="text-align:right">{int(_pos["qty"])}</td>
+                      <td style="text-align:right">{_avg_str}</td>
+                      <td style="text-align:right">{_cur_str}</td>
+                      <td style="text-align:right">{_upnl_str}</td>
+                      <td style="text-align:right">{_pct_str}</td>
+                    </tr>"""
+                _e_h_tbl = 56 + 44 * len(_e_unr)
+                components.html(f"""
+                <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+                <style>
+                  .qt{{border-collapse:collapse;width:100%;font-family:Poppins,sans-serif;font-size:13px;}}
+                  .qt th{{background:#131f33;color:#fff;padding:9px 14px;white-space:nowrap;text-align:right;}}
+                  .qt th:first-child{{text-align:left;}}
+                  .qt td{{padding:9px 14px;border-bottom:1px solid #f0f0f0;vertical-align:middle;}}
+                  .qt tbody tr:last-child td{{border-bottom:2px solid #131f33;}}
+                  .qt tbody tr:hover td{{background:#f8f8f2;}}
+                </style>
+                <table class="qt">
+                  <thead><tr>
+                    <th>Ticker</th><th>Ilość</th><th>Śr. cena nabycia</th>
+                    <th>Kurs bieżący</th><th>Zysk (PLN)</th><th>Zysk (%)</th>
+                  </tr></thead>
+                  <tbody>{_e_unr_rows}</tbody>
+                </table>""", height=_e_h_tbl)
+
     else:
-        df_history["Data_dt"] = pd.to_datetime(df_history["Data"])
-        # Use only PDF-quarterly rows when available (avoids mixing weekly CSV imports)
-        if "source" in df_history.columns and (df_history["source"] == "pdf_quarterly").any():
-            df_history = df_history[df_history["source"] == "pdf_quarterly"].copy()
-        df_history["_Q"] = df_history["Data_dt"].dt.to_period("Q")
+        # ════════════════════════════════════════════════════════════════
+        # IKZE / ING — portfolio_history.csv based quarterly view
+        # ════════════════════════════════════════════════════════════════
+        st.markdown('<div class="uxr-subheader"><div class="uxr-subheader-bar"></div><div class="uxr-subheader-text">📅 Wyniki Kwartalne</div></div>', unsafe_allow_html=True)
 
-        # Last row per quarter (sorted chronologically)
-        _q_last = (df_history.sort_values("Data_dt")
-                   .groupby("_Q", sort=True)
-                   .last()
-                   .reset_index())
+        if df_history.empty:
+            st.markdown('<div class="note-card"><div class="note-bar note-bar-warn"></div><div class="note-body">Brak danych historycznych. Wgraj raport PDF w sekcji powyżej.</div></div>', unsafe_allow_html=True)
+        else:
+            df_history["Data_dt"] = pd.to_datetime(df_history["Data"])
+            if "source" in df_history.columns and (df_history["source"] == "pdf_quarterly").any():
+                df_history = df_history[df_history["source"] == "pdf_quarterly"].copy()
+            df_history["_Q"] = df_history["Data_dt"].dt.to_period("Q")
 
-        # Deposits that occurred strictly after the first history date
-        _baseline_dt = _q_last.iloc[0]["Data_dt"]
-        _dep_events  = [(pd.to_datetime(d["date"]), float(d["amount"]))
-                        for d in _dep_raw
-                        if pd.to_datetime(d["date"]) > _baseline_dt]
+            _q_last = (df_history.sort_values("Data_dt")
+                       .groupby("_Q", sort=True).last().reset_index())
+            _baseline_dt = _q_last.iloc[0]["Data_dt"]
+            _dep_events  = [(pd.to_datetime(d["date"]), float(d["amount"]))
+                            for d in _dep_raw if pd.to_datetime(d["date"]) > _baseline_dt]
 
-        def _dep_sum(start_dt, end_dt):
-            return sum(a for dt, a in _dep_events if start_dt < dt <= end_dt)
+            def _dep_sum(start_dt, end_dt):
+                return sum(a for dt, a in _dep_events if start_dt < dt <= end_dt)
 
-        _cur_q  = pd.Timestamp.today().to_period("Q")
-        _q_rows = []
+            _cur_q  = pd.Timestamp.today().to_period("Q")
+            _q_rows = []
+            for _qi in range(len(_q_last)):
+                _r      = _q_last.iloc[_qi]
+                _q_str  = str(_r["_Q"])
+                _is_cur = (_r["_Q"] == _cur_q)
+                _end_v  = float(_r["Wartość Całkowita (PLN)"])
+                _end_dt = _r["Data_dt"]
+                if _qi == 0:
+                    _q_rows.append({"Kwartał": _q_str, "Wartość końcowa (PLN)": _end_v,
+                                    "Wpłaty (PLN)": None, "Zysk (PLN)": None, "Zysk (%)": None,
+                                    "Narastająco (PLN)": 0.0,
+                                    "_ev": _end_v, "_ed": _end_dt, "_base": True, "_cur": _is_cur})
+                else:
+                    _prev = _q_rows[-1]
+                    _deps = _dep_sum(_prev["_ed"], _end_dt)
+                    _pft  = _end_v - _prev["_ev"] - _deps
+                    _base = _prev["_ev"] + _deps
+                    _cum  = _prev["Narastająco (PLN)"] + _pft
+                    _q_rows.append({"Kwartał": _q_str, "Wartość końcowa (PLN)": _end_v,
+                                    "Wpłaty (PLN)": _deps, "Zysk (PLN)": _pft,
+                                    "Zysk (%)": (_pft / _base * 100) if _base else 0.0,
+                                    "Narastająco (PLN)": _cum,
+                                    "_ev": _end_v, "_ed": _end_dt, "_base": False, "_cur": _is_cur})
 
-        for _qi in range(len(_q_last)):
-            _r      = _q_last.iloc[_qi]
-            _q_str  = str(_r["_Q"])
-            _is_cur = (_r["_Q"] == _cur_q)
-            _end_v  = float(_r["Wartość Całkowita (PLN)"])
-            _end_dt = _r["Data_dt"]
+            _df_q       = pd.DataFrame(_q_rows)
+            _last_q     = _df_q.iloc[-1]
+            _cum_profit = float(_last_q["Narastająco (PLN)"])
+            _baseline_v = float(_df_q.iloc[0]["_ev"])
+            _total_deps = sum(a for _, a in _dep_events)
+            _total_base = _baseline_v + _total_deps
+            _total_ret  = (_cum_profit / _total_base * 100) if _total_base else 0.0
+            _cur_val    = float(_last_q["_ev"])
+            _sign_cls   = "delta-plus" if _cum_profit >= 0 else "delta-minus"
 
-            if _qi == 0:
-                _q_rows.append({
-                    "Kwartał": _q_str,
-                    "Wartość końcowa (PLN)": _end_v,
-                    "Wpłaty (PLN)": None,
-                    "Zysk (PLN)": None,
-                    "Zysk (%)": None,
-                    "Narastająco (PLN)": 0.0,
-                    "_ev": _end_v, "_ed": _end_dt, "_base": True, "_cur": _is_cur,
-                })
-            else:
-                _prev  = _q_rows[-1]
-                _sv    = _prev["_ev"]
-                _sd    = _prev["_ed"]
-                _deps  = _dep_sum(_sd, _end_dt)
-                _pft   = _end_v - _sv - _deps
-                _base  = _sv + _deps
-                _ret   = (_pft / _base * 100) if _base else 0.0
-                _cum   = _prev["Narastająco (PLN)"] + _pft
-                _q_rows.append({
-                    "Kwartał": _q_str,
-                    "Wartość końcowa (PLN)": _end_v,
-                    "Wpłaty (PLN)": _deps,
-                    "Zysk (PLN)": _pft,
-                    "Zysk (%)": _ret,
-                    "Narastająco (PLN)": _cum,
-                    "_ev": _end_v, "_ed": _end_dt, "_base": False, "_cur": _is_cur,
-                })
+            st.markdown(f"""
+            <div class="metrics-grid">
+              <div class="metric-card" style="border-left-color:#cde200;">
+                <div class="metric-title">Zysk narastający</div>
+                <div class="metric-value {_sign_cls}">{_cum_profit:+,.2f} PLN</div>
+                <div class="metric-delta {_sign_cls}">{_total_ret:+.2f}% od startu</div>
+              </div>
+              <div class="metric-card" style="border-left-color:#131f33;">
+                <div class="metric-title">Wartość portfela</div>
+                <div class="metric-value">{_cur_val:,.2f} PLN</div>
+                <div class="metric-delta" style="color:#808080;">Stan na {_last_q["_ed"].strftime("%d.%m.%Y")}</div>
+              </div>
+              <div class="metric-card" style="border-left-color:#5B8DEF;">
+                <div class="metric-title">Kapitał startowy</div>
+                <div class="metric-value">{_baseline_v:,.2f} PLN</div>
+                <div class="metric-delta" style="color:#808080;">Punkt zerowy: {_baseline_dt.strftime("%d.%m.%Y")}</div>
+              </div>
+              <div class="metric-card" style="border-left-color:#FF9F43;">
+                <div class="metric-title">Wpłaty po starcie</div>
+                <div class="metric-value">{_total_deps:,.2f} PLN</div>
+                <div class="metric-delta" style="color:#808080;">Odejmowane od wyniku kwartalnie</div>
+              </div>
+            </div>""", unsafe_allow_html=True)
 
-        _df_q        = pd.DataFrame(_q_rows)
-        _last_q      = _df_q.iloc[-1]
-        _cum_profit  = float(_last_q["Narastająco (PLN)"])
-        _baseline_v  = float(_df_q.iloc[0]["_ev"])
-        _total_deps  = sum(a for _, a in _dep_events)
-        _total_base  = _baseline_v + _total_deps
-        _total_ret   = (_cum_profit / _total_base * 100) if _total_base else 0.0
-        _cur_val     = float(_last_q["_ev"])
-        _sign_cls    = "delta-plus" if _cum_profit >= 0 else "delta-minus"
+            _section_divider()
+            st.markdown('<div class="uxr-subheader"><div class="uxr-subheader-bar"></div><div class="uxr-subheader-text">📈 Wykres kwartalny</div></div>', unsafe_allow_html=True)
+            _df_chart = _df_q[~_df_q["_base"]].copy()
+            if not _df_chart.empty:
+                _bar_colors = ["#cde200" if (v or 0) >= 0 else "#FF5C5C" for v in _df_chart["Zysk (PLN)"]]
+                _fig_q = go.Figure()
+                _fig_q.add_trace(go.Bar(x=_df_chart["Kwartał"], y=_df_chart["Zysk (PLN)"],
+                                        name="Zysk kwartalny", marker_color=_bar_colors,
+                                        hovertemplate="<b>%{x}</b><br>Zysk: %{y:+,.0f} PLN<extra></extra>"))
+                _fig_q.add_trace(go.Scatter(x=_df_chart["Kwartał"], y=_df_chart["Narastająco (PLN)"],
+                                            name="Narastająco", mode="lines+markers",
+                                            line=dict(color="#5B8DEF", width=2.5),
+                                            marker=dict(size=9, color="#5B8DEF"),
+                                            hovertemplate="<b>%{x}</b><br>Narastająco: %{y:+,.0f} PLN<extra></extra>"))
+                _fig_q.add_hline(y=0, line_color="#d0d0d0", line_width=1)
+                _fig_q.update_layout(
+                    title="Zysk kwartalny i wynik narastający (wpłaty własne odjęte)",
+                    hovermode="x unified", margin=dict(l=10, r=10, t=50, b=10),
+                    paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
+                    font=dict(family="Poppins, sans-serif", color="#1a1a1a"),
+                    title_font=dict(family="Poppins, sans-serif", size=14, color="#131f33"),
+                    legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1),
+                    xaxis=dict(gridcolor="#f0f0f0"),
+                    yaxis=dict(title="PLN", gridcolor="#f0f0f0", tickformat=",.0f"),
+                )
+                st.plotly_chart(_fig_q, use_container_width=True)
 
-        # ── KPI cards ────────────────────────────────────────────────────────
-        st.markdown(f"""
-        <div class="metrics-grid">
-          <div class="metric-card" style="border-left-color:#cde200;">
-            <div class="metric-title">Zysk narastający</div>
-            <div class="metric-value {_sign_cls}">{_cum_profit:+,.2f} PLN</div>
-            <div class="metric-delta {_sign_cls}">{_total_ret:+.2f}% od startu</div>
-          </div>
-          <div class="metric-card" style="border-left-color:#131f33;">
-            <div class="metric-title">Wartość portfela</div>
-            <div class="metric-value">{_cur_val:,.2f} PLN</div>
-            <div class="metric-delta" style="color:#808080;">Stan na {_last_q["_ed"].strftime("%d.%m.%Y")}</div>
-          </div>
-          <div class="metric-card" style="border-left-color:#5B8DEF;">
-            <div class="metric-title">Kapitał startowy</div>
-            <div class="metric-value">{_baseline_v:,.2f} PLN</div>
-            <div class="metric-delta" style="color:#808080;">Punkt zerowy: {_baseline_dt.strftime("%d.%m.%Y")}</div>
-          </div>
-          <div class="metric-card" style="border-left-color:#FF9F43;">
-            <div class="metric-title">Wpłaty po starcie</div>
-            <div class="metric-value">{_total_deps:,.2f} PLN</div>
-            <div class="metric-delta" style="color:#808080;">Odejmowane od wyniku kwartalnie</div>
-          </div>
-        </div>
-        """, unsafe_allow_html=True)
-
-        _section_divider()
-
-        # ── Quarterly bar + cumulative line chart ────────────────────────────
-        st.markdown('<div class="uxr-subheader"><div class="uxr-subheader-bar"></div><div class="uxr-subheader-text">📈 Wykres kwartalny</div></div>', unsafe_allow_html=True)
-
-        _df_chart = _df_q[~_df_q["_base"]].copy()
-        if not _df_chart.empty:
-            _bar_colors = ["#cde200" if (v or 0) >= 0 else "#FF5C5C"
-                           for v in _df_chart["Zysk (PLN)"]]
-            _fig_q = go.Figure()
-            _fig_q.add_trace(go.Bar(
-                x=_df_chart["Kwartał"], y=_df_chart["Zysk (PLN)"],
-                name="Zysk kwartalny",
-                marker_color=_bar_colors,
-                hovertemplate="<b>%{x}</b><br>Zysk: %{y:+,.0f} PLN<extra></extra>",
-            ))
-            _fig_q.add_trace(go.Scatter(
-                x=_df_chart["Kwartał"], y=_df_chart["Narastająco (PLN)"],
-                name="Narastająco",
-                mode="lines+markers",
-                line=dict(color="#5B8DEF", width=2.5),
-                marker=dict(size=9, color="#5B8DEF"),
-                hovertemplate="<b>%{x}</b><br>Narastająco: %{y:+,.0f} PLN<extra></extra>",
-            ))
-            _fig_q.add_hline(y=0, line_color="#d0d0d0", line_width=1)
-            _fig_q.update_layout(
-                title="Zysk kwartalny i wynik narastający (wpłaty własne odjęte)",
-                barmode="group", hovermode="x unified",
-                margin=dict(l=10, r=10, t=50, b=10),
-                paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
-                font=dict(family="Poppins, sans-serif", color="#1a1a1a"),
-                title_font=dict(family="Poppins, sans-serif", size=14, color="#131f33"),
-                legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1),
-                xaxis=dict(gridcolor="#f0f0f0"),
-                yaxis=dict(title="PLN", gridcolor="#f0f0f0", tickformat=",.0f"),
-            )
-            st.plotly_chart(_fig_q, use_container_width=True)
-
-        # ── Quarterly breakdown HTML table ───────────────────────────────────
-        st.markdown('<div class="uxr-subheader"><div class="uxr-subheader-bar"></div><div class="uxr-subheader-text">📋 Tabela wyników per kwartał</div></div>', unsafe_allow_html=True)
-
-        _tbl_rows = ""
-        for _row in _q_rows:
-            if _row["_base"]:
-                _cur_badge = ' <span style="font-size:9px;background:#ecfa64;color:#131f33;border-radius:3px;padding:1px 5px;vertical-align:middle;">bieżący</span>' if _row["_cur"] else ""
-                _tbl_rows += f"""<tr>
-                  <td><b>{_row["Kwartał"]}{_cur_badge}</b></td>
-                  <td style="text-align:right">{_row["Wartość końcowa (PLN)"]:,.2f} zł</td>
-                  <td colspan="4" style="color:#aaa;text-align:center;font-size:11px;">punkt startowy — brak poprzedniego okresu</td>
-                </tr>"""
-            else:
-                _pft  = float(_row["Zysk (PLN)"] or 0)
-                _ret  = float(_row["Zysk (%)"] or 0)
-                _cum  = float(_row["Narastająco (PLN)"] or 0)
-                _deps = float(_row["Wpłaty (PLN)"] or 0)
-                _pc   = "#27ae60" if _pft >= 0 else "#c0392b"
-                _cc   = "#27ae60" if _cum >= 0 else "#c0392b"
-                _cur_badge = ' <span style="font-size:9px;background:#ecfa64;color:#131f33;border-radius:3px;padding:1px 5px;vertical-align:middle;">bieżący</span>' if _row["_cur"] else ""
-                _tbl_rows += f"""<tr>
-                  <td><b>{_row["Kwartał"]}{_cur_badge}</b></td>
-                  <td style="text-align:right">{_row["Wartość końcowa (PLN)"]:,.2f} zł</td>
-                  <td style="text-align:right;color:#5B8DEF">{_deps:+,.2f} zł</td>
-                  <td style="text-align:right;color:{_pc};font-weight:600">{_pft:+,.2f} zł</td>
-                  <td style="text-align:right;color:{_pc};font-weight:600">{_ret:+.2f}%</td>
-                  <td style="text-align:right;color:{_cc};font-weight:600">{_cum:+,.2f} zł</td>
-                </tr>"""
-
-        _tbl_h = 56 + 44 * len(_q_rows)
-        components.html(f"""
-        <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
-        <style>
-          .qt {{ border-collapse:collapse; width:100%; font-family:Poppins,sans-serif; font-size:13px; }}
-          .qt th {{ background:#131f33; color:#fff; padding:9px 14px; white-space:nowrap; text-align:right; }}
-          .qt th:first-child {{ text-align:left; }}
-          .qt td {{ padding:9px 14px; border-bottom:1px solid #f0f0f0; vertical-align:middle; }}
-          .qt tbody tr:last-child td {{ border-bottom:2px solid #131f33; }}
-          .qt tbody tr:hover td {{ background:#f8f8f2; }}
-        </style>
-        <table class="qt">
-          <thead><tr>
-            <th>Kwartał</th>
-            <th>Wartość na koniec</th>
-            <th>Wpłaty w kw.</th>
-            <th>Zysk (PLN)</th>
-            <th>Zysk (%)</th>
-            <th>Narastająco</th>
-          </tr></thead>
-          <tbody>{_tbl_rows}</tbody>
-        </table>
-        """, height=_tbl_h)
-
-        if any(_row["_cur"] for _row in _q_rows if not _row["_base"]):
-            st.caption("⬤ bieżący — kwartał jeszcze trwa, dane niepełne.")
+            st.markdown('<div class="uxr-subheader"><div class="uxr-subheader-bar"></div><div class="uxr-subheader-text">📋 Tabela wyników per kwartał</div></div>', unsafe_allow_html=True)
+            _tbl_rows = ""
+            for _row in _q_rows:
+                if _row["_base"]:
+                    _cur_badge = ' <span style="font-size:9px;background:#ecfa64;color:#131f33;border-radius:3px;padding:1px 5px;vertical-align:middle;">bieżący</span>' if _row["_cur"] else ""
+                    _tbl_rows += f'<tr><td><b>{_row["Kwartał"]}{_cur_badge}</b></td><td style="text-align:right">{_row["Wartość końcowa (PLN)"]:,.2f} zł</td><td colspan="4" style="color:#aaa;text-align:center;font-size:11px;">punkt startowy</td></tr>'
+                else:
+                    _pft  = float(_row["Zysk (PLN)"] or 0)
+                    _ret  = float(_row["Zysk (%)"] or 0)
+                    _cum  = float(_row["Narastająco (PLN)"] or 0)
+                    _deps = float(_row["Wpłaty (PLN)"] or 0)
+                    _pc   = "#27ae60" if _pft >= 0 else "#c0392b"
+                    _cc   = "#27ae60" if _cum >= 0 else "#c0392b"
+                    _cur_badge = ' <span style="font-size:9px;background:#ecfa64;color:#131f33;border-radius:3px;padding:1px 5px;vertical-align:middle;">bieżący</span>' if _row["_cur"] else ""
+                    _tbl_rows += f'<tr><td><b>{_row["Kwartał"]}{_cur_badge}</b></td><td style="text-align:right">{_row["Wartość końcowa (PLN)"]:,.2f} zł</td><td style="text-align:right;color:#5B8DEF">{_deps:+,.2f} zł</td><td style="text-align:right;color:{_pc};font-weight:600">{_pft:+,.2f} zł</td><td style="text-align:right;color:{_pc};font-weight:600">{_ret:+.2f}%</td><td style="text-align:right;color:{_cc};font-weight:600">{_cum:+,.2f} zł</td></tr>'
+            _tbl_h = 56 + 44 * len(_q_rows)
+            components.html(f"""<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+            <style>.qt{{border-collapse:collapse;width:100%;font-family:Poppins,sans-serif;font-size:13px;}}.qt th{{background:#131f33;color:#fff;padding:9px 14px;white-space:nowrap;text-align:right;}}.qt th:first-child{{text-align:left;}}.qt td{{padding:9px 14px;border-bottom:1px solid #f0f0f0;vertical-align:middle;}}.qt tbody tr:last-child td{{border-bottom:2px solid #131f33;}}.qt tbody tr:hover td{{background:#f8f8f2;}}</style>
+            <table class="qt"><thead><tr><th>Kwartał</th><th>Wartość na koniec</th><th>Wpłaty w kw.</th><th>Zysk (PLN)</th><th>Zysk (%)</th><th>Narastająco</th></tr></thead><tbody>{_tbl_rows}</tbody></table>""", height=_tbl_h)
+            if any(_row["_cur"] for _row in _q_rows if not _row["_base"]):
+                st.caption("⬤ bieżący — kwartał jeszcze trwa, dane niepełne.")
 
     # ── SEKCJA: SKŁAD PORTFELA ───────────────────────────────────────────────
     _section_divider()
