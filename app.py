@@ -51,6 +51,7 @@ def get_paths(portfolio: str) -> dict:
         "watchlist":    os.path.join(BASE_DIR, "config", f"{portfolio}_watchlist.json"),
         "transactions":    os.path.join(base, "transactions.json"),
         "live_cache":      os.path.join(base, "live_prices_cache.json"),
+        "snapshots":       os.path.join(base, "snapshots.json"),
     }
 
 
@@ -129,6 +130,7 @@ DEPOSIT_HISTORY_PATH = _paths["deposits"]
 WATCHLIST_PATH       = _paths["watchlist"]
 TRANSACTIONS_PATH  = _paths["transactions"]
 LIVE_CACHE_PATH    = _paths["live_cache"]
+SNAPSHOTS_PATH     = _paths["snapshots"]
 
 os.makedirs(os.path.join(BASE_DIR, "data"), exist_ok=True)
 
@@ -1752,73 +1754,16 @@ with tab3:
             upload_tab_pdf    = _upload_tabs[0]
             upload_tab_manual = _upload_tabs[1]
         elif selected_portfolio == "erste":
-            _tab_labels = ["📄 Historia zleceń (CSV)", "✏️ Ręczna edycja"]
-            _upload_tabs = st.tabs(_tab_labels)
-            upload_tab_orders = _upload_tabs[0]
-            upload_tab_manual = _upload_tabs[1]
+            _upload_tabs = st.tabs(["✏️ Ręczna edycja"])
+            upload_tab_manual = _upload_tabs[0]
             upload_tab_pdf    = None
+            upload_tab_orders = None
         else:  # ing
             _tab_labels = ["✏️ Ręczna edycja"]
             _upload_tabs = st.tabs(_tab_labels)
             upload_tab_manual = _upload_tabs[0]
             upload_tab_pdf    = None
             upload_tab_orders = None
-
-        # ── ERSTE: Historia zleceń CSV ────────────────────────────────────────
-        if selected_portfolio == "erste":
-            with upload_tab_orders:
-                st.markdown("""
-                <div class="note-card">
-                  <div class="note-bar note-bar-info"></div>
-                  <div class="note-body" style="font-size:12px;">
-                    Wgraj plik <b>Raport_historia_zlecen_*.csv</b> z Erste BM
-                    (Mój Erste → Historia zleceń → Eksport CSV).<br>
-                    Każdy import dodaje tylko <em>nowe</em> zlecenia — poprzednia historia jest zachowana.<br>
-                    Status <em>Stan = Zrealizowane</em> jest wymagany. Zlecenia PKC (bez ceny) są
-                    uwzględniane ilościowo, lecz wykluczone z kalkulacji zysku.
-                  </div>
-                </div>""", unsafe_allow_html=True)
-                # Load existing Erste transactions
-                _e_existing = []
-                if os.path.exists(TRANSACTIONS_PATH):
-                    try:
-                        with open(TRANSACTIONS_PATH, "r") as _f:
-                            _e_existing = json.load(_f)
-                        _e_dates = sorted({t["date"] for t in _e_existing})
-                        _e_last  = _e_dates[-1] if _e_dates else "—"
-                        _e_first = _e_dates[0]  if _e_dates else "—"
-                        st.info(f"Baza zleceń Erste: **{len(_e_existing)}** rekordów · zakres: {_e_first} → {_e_last} · następny plik od: **{_e_last}**")
-                    except Exception:
-                        pass
-                _e_uploaded = st.file_uploader(
-                    "Wybierz plik Raport_historia_zlecen_*.csv",
-                    type=["csv"], key="erste_orders_uploader"
-                )
-                if _e_uploaded is not None:
-                    _e_fid = f"erste_{_e_uploaded.name}_{_e_uploaded.size}"
-                    if st.session_state.get("_erste_orders_id") == _e_fid:
-                        st.success(f"Plik {_e_uploaded.name} już wczytany — dane są aktualne.")
-                    else:
-                        try:
-                            with st.spinner("Przetwarzanie historii zleceń Erste..."):
-                                _e_new = parse_erste_orders_csv(_e_uploaded)
-                                _e_merged, _e_added = merge_erste_transactions(_e_existing, _e_new)
-                            with open(TRANSACTIONS_PATH, "w") as _f:
-                                json.dump(
-                                    sorted(_e_merged, key=lambda t: t["datetime"]),
-                                    _f, indent=2, ensure_ascii=False
-                                )
-                            _e_pkc = sum(1 for t in _e_new if not t["has_price"])
-                            _e_dup = len(_e_new) - _e_added
-                            st.success(
-                                f"Dodano {_e_added} nowych zleceń ({len(_e_merged)} łącznie)."
-                                + (f" Pominięto {_e_dup} duplikatów." if _e_dup > 0 else "")
-                                + (f" Uwaga: {_e_pkc} zleceń PKC bez ceny." if _e_pkc > 0 else "")
-                            )
-                            st.session_state["_erste_orders_id"] = _e_fid
-                            st.rerun()
-                        except Exception as e:
-                            st.error(f"Błąd przetwarzania pliku zleceń: {e}")
 
         # ── MANUAL EDITOR (primary for ING, fallback for others) ──────────────
         with upload_tab_manual:
@@ -1980,62 +1925,6 @@ with tab3:
                         except Exception as e:
                             st.error(f"Błąd przetwarzania IKZE PDF: {e}")
 
-            else:
-                # ── Erste BM PDF (fallback for erste; ING doesn't use this path) ──
-                st.markdown("""
-                <div class="note-card">
-                  <div class="note-bar note-bar-warn"></div>
-                  <div class="note-body" style="font-size:12px;">
-                    ⚠️ <b>Ostrzeżenie o prywatności:</b> Raporty PDF z Erste BM mogą zawierać
-                    numer rachunku, PESEL i inne dane osobowe. Plik jest przetwarzany tylko lokalnie
-                    i nie jest zapisywany — ale przy deploymencie na Streamlit Cloud przechodzi przez
-                    ich serwery. <b>Zalecane jest używanie wyciągu CSV zamiast PDF.</b>
-                  </div>
-                </div>
-                """, unsafe_allow_html=True)
-                uploaded_file = st.file_uploader("Wybierz plik PDF wyciągu", type=["pdf"], key="pdf_uploader")
-                if uploaded_file is not None:
-                    _pdf_id = f"{uploaded_file.name}_{uploaded_file.size}"
-                    if st.session_state.get("_pdf_processed_id") == _pdf_id:
-                        st.success(f"Plik {uploaded_file.name} już wczytany — dane są aktualne.")
-                    else:
-                        with tempfile.NamedTemporaryFile(delete=False, suffix=".pdf") as tmp_file:
-                            tmp_file.write(uploaded_file.read())
-                            tmp_path = tmp_file.name
-                        try:
-                            with st.spinner("Przetwarzanie raportu PDF..."):
-                                parsed_data = parse_erste_pdf(tmp_path)
-                            if parsed_data["report_date"] is not None:
-                                rep_date = parsed_data["report_date"]
-                                df_history = pd.read_csv(HISTORY_PATH) if os.path.exists(HISTORY_PATH) else pd.DataFrame(columns=["Data", "Wartość Całkowita (PLN)", "Wycena Akcji (PLN)", "Gotówka (PLN)", "Wpłaty Skumulowane (PLN)", "Zysk (PLN)"])
-                                df_history["Data"] = df_history["Data"].astype(str)
-                                val = parsed_data["total_value"] if parsed_data["total_value"] is not None else parsed_data["stocks_value"]
-                                new_row = {"Data": rep_date, "Wartość Całkowita (PLN)": val, "Wycena Akcji (PLN)": parsed_data["stocks_value"], "Gotówka (PLN)": parsed_data.get("cash_value", parsed_data.get("cash_val", 0.0)), "Wpłaty Skumulowane (PLN)": settings["total_deposits"], "Zysk (PLN)": round(val - settings["total_deposits"], 2), "source": "pdf_quarterly"}
-                                if rep_date in df_history["Data"].values:
-                                    for col in ["Wartość Całkowita (PLN)", "Wycena Akcji (PLN)", "Gotówka (PLN)", "Wpłaty Skumulowane (PLN)", "Zysk (PLN)", "source"]:
-                                        df_history.loc[df_history["Data"] == rep_date, col] = new_row[col]
-                                else:
-                                    df_history = pd.concat([df_history, pd.DataFrame([new_row])], ignore_index=True)
-                                    df_history = df_history.sort_values(by="Data").reset_index(drop=True)
-                                df_history.to_csv(HISTORY_PATH, index=False)
-                                if parsed_data["holdings"]:
-                                    holdings_list = []
-                                    total_stocks = parsed_data["stocks_value"] or sum(h["valuation"] for h in parsed_data["holdings"]) or 1.0
-                                    for h in parsed_data["holdings"]:
-                                        holdings_list.append({"Spółka": h["ticker"], "Ilość": h["quantity"], "Kurs (PLN)": h["price"], "Wycena (PLN)": h["valuation"], "Udział (%)": round((h["valuation"] / total_stocks) * 100, 2)})
-                                    pd.DataFrame(holdings_list).sort_values(by="Wycena (PLN)", ascending=False).reset_index(drop=True).to_csv(HOLDINGS_PATH, index=False)
-                                st.success(f"Wczytano raport z dnia {rep_date}!")
-                                st.session_state["_pdf_processed_id"] = _pdf_id
-                                st.session_state.pop("live_prices", None)
-                                st.session_state.pop("live_sources", None)
-                                st.rerun()
-                            else:
-                                st.error("Nie udało się sparsować raportu. Upewnij się, że wgrywasz poprawny wyciąg z Erste BM.")
-                        except Exception as e:
-                            st.error(f"Wystąpił błąd podczas przetwarzania pliku PDF: {str(e)}")
-                        finally:
-                            if os.path.exists(tmp_path):
-                                os.remove(tmp_path)
 
     # ── LOAD DATA ─────────────────────────────────────────────────────────────
     if os.path.exists(HISTORY_PATH):
@@ -2056,208 +1945,171 @@ with tab3:
 
     if selected_portfolio == "erste":
         # ════════════════════════════════════════════════════════════════
-        # ERSTE — P&L z historii zleceń (Raport_historia_zlecen_*.csv)
+        # ERSTE — Tracker zysku (portfel + gotówka − wkład własny)
         # ════════════════════════════════════════════════════════════════
-        st.markdown('<div class="uxr-subheader"><div class="uxr-subheader-bar"></div><div class="uxr-subheader-text">📊 Wyniki Inwestycyjne (historia zleceń)</div></div>', unsafe_allow_html=True)
+        st.markdown('<div class="uxr-subheader"><div class="uxr-subheader-bar"></div><div class="uxr-subheader-text">📸 Stan portfela — zapis i śledzenie wyników</div></div>', unsafe_allow_html=True)
 
-        _e_txs = []
-        if os.path.exists(TRANSACTIONS_PATH):
+        # Load snapshot history
+        _snaps = []
+        if os.path.exists(SNAPSHOTS_PATH):
             try:
-                with open(TRANSACTIONS_PATH, "r") as _f:
-                    _e_txs = json.load(_f)
+                with open(SNAPSHOTS_PATH, "r") as _f:
+                    _snaps = json.load(_f)
             except Exception:
                 pass
 
-        if not _e_txs:
-            st.markdown('<div class="note-card"><div class="note-bar note-bar-warn"></div><div class="note-body">Brak historii zleceń. Wgraj plik <b>Raport_historia_zlecen_*.csv</b> w ekspanderze powyżej.</div></div>', unsafe_allow_html=True)
+        # Compute current portfolio value from holdings × live prices
+        _live_px = st.session_state.get("live_prices", {})
+        if not _live_px and os.path.exists(LIVE_CACHE_PATH):
+            try:
+                with open(LIVE_CACHE_PATH) as _f:
+                    _live_px = json.load(_f)
+            except Exception:
+                pass
+
+        _pv = 0.0
+        if os.path.exists(HOLDINGS_PATH):
+            _df_h = pd.read_csv(HOLDINGS_PATH)
+            for _, _row in _df_h.iterrows():
+                _tkr = _row["Spółka"]; _qty = _row["Ilość"]
+                _price = _live_px.get(_tkr, float(_row.get("Kurs (PLN)", 0) or 0))
+                _pv += _qty * _price
+
+        # Pre-fill inputs from last snapshot
+        _last_cash = float(_snaps[-1]["cash"])       if _snaps else 0.0
+        _last_own  = float(_snaps[-1]["own_capital"]) if _snaps else 0.0
+
+        # ── Inputs + save button ──────────────────────────────────────────
+        _col_in1, _col_in2, _col_in3 = st.columns([1.2, 1.2, 1])
+        with _col_in1:
+            _cash = st.number_input("💵 Gotówka na rachunku (PLN)", min_value=0.0,
+                                    value=_last_cash, step=100.0, format="%.2f",
+                                    key="snap_cash")
+        with _col_in2:
+            _own_cap = st.number_input("💳 Wkład własny (PLN)", min_value=0.0,
+                                       value=_last_own, step=100.0, format="%.2f",
+                                       key="snap_own")
+        with _col_in3:
+            st.markdown("<br>", unsafe_allow_html=True)
+            _do_snap = st.button("📸 Odśwież i zapisz", use_container_width=True, key="snap_save")
+
+        _net     = _pv + _cash - _own_cap
+        _pct     = (_net / _own_cap * 100) if _own_cap > 0 else 0.0
+        _sign    = "delta-plus" if _net >= 0 else "delta-minus"
+
+        # ── KPI cards ──────────────────────────────────────────────────────
+        _last_ts = (_snaps[-1]["timestamp"].replace("T", " ") if _snaps else "—")
+        st.markdown(f"""
+        <div class="metrics-grid">
+          <div class="metric-card" style="border-left-color:#cde200;">
+            <div class="metric-title">Wynik netto (zysk / strata)</div>
+            <div class="metric-value {_sign}">{_net:+,.2f} PLN</div>
+            <div class="metric-delta {_sign}">{_pct:+.2f}% od wkładu własnego</div>
+          </div>
+          <div class="metric-card" style="border-left-color:#131f33;">
+            <div class="metric-title">Wartość portfela akcji</div>
+            <div class="metric-value">{_pv:,.2f} PLN</div>
+            <div class="metric-delta" style="color:#808080;">Wg kursu z CSV (Tab 2)</div>
+          </div>
+          <div class="metric-card" style="border-left-color:#5B8DEF;">
+            <div class="metric-title">Portfel + gotówka</div>
+            <div class="metric-value">{(_pv + _cash):,.2f} PLN</div>
+            <div class="metric-delta" style="color:#808080;">Gotówka: {_cash:,.2f} PLN</div>
+          </div>
+          <div class="metric-card" style="border-left-color:#FF9F43;">
+            <div class="metric-title">Wkład własny</div>
+            <div class="metric-value">{_own_cap:,.2f} PLN</div>
+            <div class="metric-delta" style="color:#808080;">Ostatni zapis: {_last_ts}</div>
+          </div>
+        </div>""", unsafe_allow_html=True)
+
+        # ── Save snapshot ──────────────────────────────────────────────────
+        if _do_snap:
+            _now = datetime.datetime.now().strftime("%Y-%m-%dT%H:%M:%S")
+            _snaps.append({
+                "timestamp":       _now,
+                "portfolio_value": round(_pv, 2),
+                "cash":            round(_cash, 2),
+                "own_capital":     round(_own_cap, 2),
+                "net_result":      round(_net, 2),
+            })
+            with open(SNAPSHOTS_PATH, "w") as _f:
+                json.dump(_snaps, _f, indent=2, ensure_ascii=False)
+            st.success(f"Zapisano: {_now}  ·  Wynik: {_net:+,.2f} PLN")
+            st.rerun()
+
+        # ── Chart ──────────────────────────────────────────────────────────
+        _section_divider()
+        st.markdown('<div class="uxr-subheader"><div class="uxr-subheader-bar"></div><div class="uxr-subheader-text">📈 Historia wyników — każde odświeżenie</div></div>', unsafe_allow_html=True)
+
+        if not _snaps:
+            st.markdown('<div class="note-card"><div class="note-bar note-bar-info"></div><div class="note-body">Brak zapisanych odświeżeń. Uzupełnij gotówkę i wkład własny, a następnie kliknij <b>📸 Odśwież i zapisz</b>.</div></div>', unsafe_allow_html=True)
         else:
-            _e_dates     = sorted({t["date"] for t in _e_txs})
-            _e_last_date = _e_dates[-1]
-            _e_live_px   = st.session_state.get("live_prices", {})
-            _e_pnl       = compute_erste_pnl(_e_txs, _e_live_px)
+            _df_snaps = pd.DataFrame(_snaps)
+            _df_snaps["timestamp"] = pd.to_datetime(_df_snaps["timestamp"])
+            _bar_clrs = ["#cde200" if v >= 0 else "#FF5C5C" for v in _df_snaps["net_result"]]
 
-            # ── Ostatnia data danych ──────────────────────────────────────
-            st.markdown(f"""
-            <div class="note-card" style="margin-bottom:12px">
-              <div class="note-bar" style="background:#cde200;"></div>
-              <div class="note-body">
-                <b>Ostatnia data raportu:</b> {_e_last_date} &nbsp;|&nbsp;
-                Wgraj następny plik od tej daty włącznie.
-                &nbsp;·&nbsp; Łącznie: <b>{len(_e_txs)}</b> zleceń
-                ({_e_dates[0]} → {_e_last_date})
-              </div>
-            </div>""", unsafe_allow_html=True)
+            _fig_snap = go.Figure()
+            _fig_snap.add_trace(go.Bar(
+                x=_df_snaps["timestamp"], y=_df_snaps["net_result"],
+                name="Wynik netto",
+                marker_color=_bar_clrs,
+                hovertemplate="<b>%{x|%Y-%m-%d %H:%M}</b><br>Wynik: %{y:+,.0f} PLN<extra></extra>",
+            ))
+            _fig_snap.add_trace(go.Scatter(
+                x=_df_snaps["timestamp"],
+                y=_df_snaps["portfolio_value"] + _df_snaps["cash"],
+                name="Portfel + gotówka",
+                mode="lines+markers",
+                line=dict(color="#5B8DEF", width=2),
+                marker=dict(size=7, color="#5B8DEF"),
+                hovertemplate="<b>%{x|%Y-%m-%d %H:%M}</b><br>Łącznie: %{y:,.0f} PLN<extra></extra>",
+            ))
+            _fig_snap.add_hline(y=0, line_color="#d0d0d0", line_width=1)
+            _fig_snap.update_layout(
+                title="Zysk / strata netto w kolejnych odświeżeniach",
+                hovermode="x unified",
+                margin=dict(l=10, r=10, t=50, b=10),
+                paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
+                font=dict(family="Poppins, sans-serif", color="#1a1a1a"),
+                title_font=dict(family="Poppins, sans-serif", size=14, color="#131f33"),
+                legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1),
+                xaxis=dict(gridcolor="#f0f0f0", tickformat="%d.%m\n%H:%M"),
+                yaxis=dict(title="PLN", gridcolor="#f0f0f0", tickformat=",.0f"),
+            )
+            st.plotly_chart(_fig_snap, use_container_width=True)
 
-            # ── PKC warning ───────────────────────────────────────────────
-            if _e_pnl["pkc_count"] > 0:
-                _pkc_tickers_str = ", ".join(sorted(_e_pnl["pkc_tickers"]))
-                st.markdown(f"""
-                <div class="note-card">
-                  <div class="note-bar note-bar-warn"></div>
-                  <div class="note-body" style="font-size:12px;">
-                    <b>Uwaga:</b> {_e_pnl["pkc_count"]} zleceń PKC (cena rynkowa bez podanej wartości)
-                    uwzględniono ilościowo, lecz ich koszt nabycia potraktowano jako 0 zł.
-                    Zysk dla tych tickerów może być zawyżony: <em>{_pkc_tickers_str}</em>
-                  </div>
-                </div>""", unsafe_allow_html=True)
-
-            _e_total    = _e_pnl["total_realized"] + _e_pnl["total_unrealized"]
-            _e_ret_pct  = (_e_total / _e_pnl["total_invested"] * 100
-                           if _e_pnl["total_invested"] > 0 else 0.0)
-            _e_sign     = "delta-plus" if _e_total >= 0 else "delta-minus"
-            _e_r_sign   = "delta-plus" if _e_pnl["total_realized"] >= 0 else "delta-minus"
-            _e_u_sign   = "delta-plus" if _e_pnl["total_unrealized"] >= 0 else "delta-minus"
-
-            # ── KPI cards ─────────────────────────────────────────────────
-            st.markdown(f"""
-            <div class="metrics-grid">
-              <div class="metric-card" style="border-left-color:#cde200;">
-                <div class="metric-title">Zysk łącznie</div>
-                <div class="metric-value {_e_sign}">{_e_total:+,.2f} PLN</div>
-                <div class="metric-delta {_e_sign}">{_e_ret_pct:+.2f}% zwrotu</div>
-              </div>
-              <div class="metric-card" style="border-left-color:#27ae60;">
-                <div class="metric-title">Zysk zrealizowany</div>
-                <div class="metric-value {_e_r_sign}">{_e_pnl["total_realized"]:+,.2f} PLN</div>
-                <div class="metric-delta" style="color:#808080;">Zamknięte pozycje</div>
-              </div>
-              <div class="metric-card" style="border-left-color:#5B8DEF;">
-                <div class="metric-title">Zysk niezrealizowany</div>
-                <div class="metric-value {_e_u_sign}">{_e_pnl["total_unrealized"]:+,.2f} PLN</div>
-                <div class="metric-delta" style="color:#808080;">Bieżące pozycje</div>
-              </div>
-              <div class="metric-card" style="border-left-color:#FF9F43;">
-                <div class="metric-title">Zainwestowano (LIMIT)</div>
-                <div class="metric-value">{_e_pnl["total_invested"]:,.2f} PLN</div>
-                <div class="metric-delta" style="color:#808080;">Wpływy ze sprzedaży: {_e_pnl["total_proceeds"]:,.2f} PLN</div>
-              </div>
-            </div>""", unsafe_allow_html=True)
-
-            _section_divider()
-
-            # ── Quarterly realized P&L chart ──────────────────────────────
-            st.markdown('<div class="uxr-subheader"><div class="uxr-subheader-bar"></div><div class="uxr-subheader-text">📈 Zysk zrealizowany per kwartał</div></div>', unsafe_allow_html=True)
-
-            _e_rq = _e_pnl["realized_by_quarter"]
-            if _e_rq:
-                _e_q_sorted = sorted(_e_rq.keys())
-                _e_q_vals   = [_e_rq[q] for q in _e_q_sorted]
-                _e_q_cum    = []
-                _cum = 0.0
-                for v in _e_q_vals:
-                    _cum += v
-                    _e_q_cum.append(_cum)
-                _e_bar_clr  = ["#cde200" if v >= 0 else "#FF5C5C" for v in _e_q_vals]
-
-                _fig_e = go.Figure()
-                _fig_e.add_trace(go.Bar(
-                    x=_e_q_sorted, y=_e_q_vals,
-                    name="Zysk zrealizowany",
-                    marker_color=_e_bar_clr,
-                    hovertemplate="<b>%{x}</b><br>Zysk: %{y:+,.0f} PLN<extra></extra>",
-                ))
-                _fig_e.add_trace(go.Scatter(
-                    x=_e_q_sorted, y=_e_q_cum,
-                    name="Narastająco (zrealizowany)",
-                    mode="lines+markers",
-                    line=dict(color="#5B8DEF", width=2.5),
-                    marker=dict(size=9, color="#5B8DEF"),
-                    hovertemplate="<b>%{x}</b><br>Narastająco: %{y:+,.0f} PLN<extra></extra>",
-                ))
-                _fig_e.add_hline(y=0, line_color="#d0d0d0", line_width=1)
-                _fig_e.update_layout(
-                    title="Zysk zrealizowany i narastający per kwartał",
-                    hovermode="x unified",
-                    margin=dict(l=10, r=10, t=50, b=10),
-                    paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
-                    font=dict(family="Poppins, sans-serif", color="#1a1a1a"),
-                    title_font=dict(family="Poppins, sans-serif", size=14, color="#131f33"),
-                    legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1),
-                    xaxis=dict(gridcolor="#f0f0f0"),
-                    yaxis=dict(title="PLN", gridcolor="#f0f0f0", tickformat=",.0f"),
-                )
-                st.plotly_chart(_fig_e, use_container_width=True)
-
-                # ── Quarterly table ───────────────────────────────────────
-                st.markdown('<div class="uxr-subheader"><div class="uxr-subheader-bar"></div><div class="uxr-subheader-text">📋 Tabela wyników per kwartał</div></div>', unsafe_allow_html=True)
-                _e_tbl_rows = ""
-                _e_cum2 = 0.0
-                for _qstr in _e_q_sorted:
-                    _qv   = _e_rq[_qstr]
-                    _e_cum2 += _qv
-                    _pc   = "#27ae60" if _qv >= 0 else "#c0392b"
-                    _cc   = "#27ae60" if _e_cum2 >= 0 else "#c0392b"
-                    _e_tbl_rows += f"""<tr>
-                      <td><b>{_qstr}</b></td>
-                      <td style="text-align:right;color:{_pc};font-weight:600">{_qv:+,.2f} zł</td>
-                      <td style="text-align:right;color:{_cc};font-weight:600">{_e_cum2:+,.2f} zł</td>
-                    </tr>"""
-                _e_tbl_h = 56 + 44 * len(_e_q_sorted)
-                components.html(f"""
-                <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
-                <style>
-                  .qt{{border-collapse:collapse;width:100%;font-family:Poppins,sans-serif;font-size:13px;}}
-                  .qt th{{background:#131f33;color:#fff;padding:9px 14px;white-space:nowrap;text-align:right;}}
-                  .qt th:first-child{{text-align:left;}}
-                  .qt td{{padding:9px 14px;border-bottom:1px solid #f0f0f0;vertical-align:middle;}}
-                  .qt tbody tr:last-child td{{border-bottom:2px solid #131f33;}}
-                  .qt tbody tr:hover td{{background:#f8f8f2;}}
-                </style>
-                <table class="qt">
-                  <thead><tr>
-                    <th>Kwartał</th>
-                    <th>Zysk zrealizowany (PLN)</th>
-                    <th>Narastająco (PLN)</th>
-                  </tr></thead>
-                  <tbody>{_e_tbl_rows}</tbody>
-                </table>""", height=_e_tbl_h)
-            else:
-                st.info("Brak zrealizowanych transakcji z ceną — wykres będzie dostępny po wgraniu pliku CSV z historią zleceń.")
-
-            # ── Holdings unrealized P&L table ──────────────────────────────
-            _section_divider()
-            st.markdown('<div class="uxr-subheader"><div class="uxr-subheader-bar"></div><div class="uxr-subheader-text">📌 Bieżące pozycje — zysk niezrealizowany</div></div>', unsafe_allow_html=True)
-            _e_unr = _e_pnl["unrealized_by_ticker"]
-            if _e_unr:
-                if not _e_live_px:
-                    st.markdown('<div class="note-card"><div class="note-bar note-bar-warn"></div><div class="note-body" style="font-size:12px;">Wgraj wykaz instrumentów CSV w Tab 2 aby zobaczyć bieżące kursy i zysk niezrealizowany.</div></div>', unsafe_allow_html=True)
-                _e_unr_rows = ""
-                for _tkr, _pos in sorted(_e_unr.items(), key=lambda x: (x[1]["unrealized_pnl"] or 0)):
-                    _u   = _pos["unrealized_pnl"]
-                    _pct = ((_pos["current_price"] - _pos["avg_cost"]) / _pos["avg_cost"] * 100
-                            if _pos["avg_cost"] > 0 and _pos["current_price"] else None)
-                    _uc  = "#27ae60" if (_u or 0) >= 0 else "#c0392b"
-                    _upnl_str = f'<span style="color:{_uc};font-weight:600">{_u:+,.2f} zł</span>' if _u is not None else '<span style="color:#aaa">n/d</span>'
-                    _pct_str  = f'<span style="color:{_uc}">{_pct:+.2f}%</span>' if _pct is not None else '<span style="color:#aaa">—</span>'
-                    _pkc_flag = ' <span style="font-size:9px;background:#FF9F43;color:#fff;border-radius:3px;padding:1px 5px;">PKC</span>' if _pos["has_pkc"] else ""
-                    _cur_str  = f"{_pos['current_price']:,.2f} zł" if _pos["current_price"] else "—"
-                    _avg_str  = f"{_pos['avg_cost']:,.2f} zł" if _pos["avg_cost"] > 0 else '<span style="color:#aaa">PKC</span>'
-                    _e_unr_rows += f"""<tr>
-                      <td><b>{_tkr}{_pkc_flag}</b></td>
-                      <td style="text-align:right">{int(_pos["qty"])}</td>
-                      <td style="text-align:right">{_avg_str}</td>
-                      <td style="text-align:right">{_cur_str}</td>
-                      <td style="text-align:right">{_upnl_str}</td>
-                      <td style="text-align:right">{_pct_str}</td>
-                    </tr>"""
-                _e_h_tbl = 56 + 44 * len(_e_unr)
-                components.html(f"""
-                <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
-                <style>
-                  .qt{{border-collapse:collapse;width:100%;font-family:Poppins,sans-serif;font-size:13px;}}
-                  .qt th{{background:#131f33;color:#fff;padding:9px 14px;white-space:nowrap;text-align:right;}}
-                  .qt th:first-child{{text-align:left;}}
-                  .qt td{{padding:9px 14px;border-bottom:1px solid #f0f0f0;vertical-align:middle;}}
-                  .qt tbody tr:last-child td{{border-bottom:2px solid #131f33;}}
-                  .qt tbody tr:hover td{{background:#f8f8f2;}}
-                </style>
-                <table class="qt">
-                  <thead><tr>
-                    <th>Ticker</th><th>Ilość</th><th>Śr. cena nabycia</th>
-                    <th>Kurs bieżący</th><th>Zysk (PLN)</th><th>Zysk (%)</th>
-                  </tr></thead>
-                  <tbody>{_e_unr_rows}</tbody>
-                </table>""", height=_e_h_tbl)
+            # ── History table (newest first, max 100 rows) ─────────────────
+            st.markdown('<div class="uxr-subheader"><div class="uxr-subheader-bar"></div><div class="uxr-subheader-text">📋 Historia odświeżeń</div></div>', unsafe_allow_html=True)
+            _snap_rows = ""
+            for _s in reversed(_snaps[-100:]):
+                _nr = _s["net_result"]; _nc = "#27ae60" if _nr >= 0 else "#c0392b"
+                _ts = _s["timestamp"].replace("T", " ")
+                _snap_rows += f"""<tr>
+                  <td>{_ts}</td>
+                  <td style="text-align:right">{_s["portfolio_value"]:,.2f} zł</td>
+                  <td style="text-align:right">{_s["cash"]:,.2f} zł</td>
+                  <td style="text-align:right">{_s["own_capital"]:,.2f} zł</td>
+                  <td style="text-align:right;color:{_nc};font-weight:600">{_nr:+,.2f} zł</td>
+                </tr>"""
+            _snap_h = 56 + 44 * min(len(_snaps), 100)
+            components.html(f"""
+            <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+            <style>
+              .qt{{border-collapse:collapse;width:100%;font-family:Poppins,sans-serif;font-size:13px;}}
+              .qt th{{background:#131f33;color:#fff;padding:9px 14px;white-space:nowrap;text-align:right;}}
+              .qt th:first-child{{text-align:left;}}
+              .qt td{{padding:9px 14px;border-bottom:1px solid #f0f0f0;vertical-align:middle;}}
+              .qt tbody tr:last-child td{{border-bottom:2px solid #131f33;}}
+              .qt tbody tr:hover td{{background:#f8f8f2;}}
+            </style>
+            <table class="qt">
+              <thead><tr>
+                <th>Data i godzina</th><th>Wartość portfela</th>
+                <th>Gotówka</th><th>Wkład własny</th><th>Wynik netto</th>
+              </tr></thead>
+              <tbody>{_snap_rows}</tbody>
+            </table>""", height=_snap_h)
 
     else:
         # ════════════════════════════════════════════════════════════════
