@@ -1836,379 +1836,370 @@ with tab3:
                             if os.path.exists(tmp_path):
                                 os.remove(tmp_path)
 
-    # 2. KEY METRICS (KPIs)
-    # Load history data to calculate KPIs
+    # ── LOAD DATA ─────────────────────────────────────────────────────────────
     if os.path.exists(HISTORY_PATH):
-        df_history = pd.read_csv(HISTORY_PATH)
-        df_history = df_history.sort_values(by="Data").reset_index(drop=True)
+        df_history = pd.read_csv(HISTORY_PATH).sort_values("Data").reset_index(drop=True)
     else:
         df_history = pd.DataFrame()
 
-    if not df_history.empty:
-        # Get latest stats
-        latest_row = df_history.iloc[-1]
-        latest_val = latest_row["Wartość Całkowita (PLN)"]
-        latest_stocks = latest_row["Wycena Akcji (PLN)"]
-        latest_cash = latest_row["Gotówka (PLN)"]
-        latest_date = latest_row["Data"]
-        
-        # Calculate daily change (Wynik z ostatniego dnia vs dzień poprzedni)
-        if len(df_history) >= 2:
-            prev_row = df_history.iloc[-2]
-            prev_val = prev_row["Wartość Całkowita (PLN)"]
-            daily_change_pln = latest_val - prev_val
-            daily_change_pct = (daily_change_pln / prev_val) * 100
-            daily_delta_str = f"{daily_change_pln:+.2f} zł ({daily_change_pct:+.2f}%) vs poprz. wgranie"
-            daily_delta_class = "delta-plus" if daily_change_pln >= 0 else "delta-minus"
-        else:
-            daily_change_pln = 0.0
-            daily_change_pct = 0.0
-            daily_delta_str = "Brak wcześniejszych danych"
-            daily_delta_class = ""
-            
-        # Calculate change vs cumulative deposits (Organic Profit)
-        latest_deposits = latest_row["Wpłaty Skumulowane (PLN)"] if "Wpłaty Skumulowane (PLN)" in latest_row else settings["total_deposits"]
-        organic_profit_pln = latest_val - latest_deposits
-        total_change_pct = (organic_profit_pln / latest_deposits) * 100 if latest_deposits > 0 else 0.0
-        total_delta_str = f"{organic_profit_pln:+.2f} zł ({total_change_pct:+.2f}%) zysku netto bez wpłat"
-        total_delta_class = "delta-plus" if organic_profit_pln >= 0 else "delta-minus"
-        
-        # KPI grid — CSS auto-wrap: 1 col mobile → 2 col tablet → 5 col desktop
-        st.markdown(f"""
-        <div class="metrics-grid">
-          <div class="metric-card wide">
-            <div class="metric-title">Wycena Portfela ({latest_date})</div>
-            <div class="metric-value">{latest_val:,.2f} PLN</div>
-            <div class="metric-delta {daily_delta_class}">Zmiana: {daily_change_pln:+.2f} PLN vs poprz. wgranie</div>
-          </div>
-          <div class="metric-card" style="border-left-color:#27ae60;">
-            <div class="metric-title">Zmiana od ost. wgrania</div>
-            <div class="metric-value">{daily_change_pln:+.2f} PLN</div>
-            <div class="metric-delta {daily_delta_class}">{daily_change_pct:+.2f}%</div>
-          </div>
-          <div class="metric-card" style="border-left-color:#cde200;">
-            <div class="metric-title">Zysk Netto (od startu)</div>
-            <div class="metric-value">{total_change_pct:+.2f}%</div>
-            <div class="metric-delta {total_delta_class}">{organic_profit_pln:+.2f} PLN</div>
-          </div>
-          <div class="metric-card" style="border-left-color:#5B8DEF;">
-            <div class="metric-title">Suma Wpłat</div>
-            <div class="metric-value">{latest_deposits:,.2f} PLN</div>
-            <div class="metric-delta" style="color:#808080;">Kapitał zewnętrzny</div>
-          </div>
-          <div class="metric-card" style="border-left-color:#FF9F43;">
-            <div class="metric-title">Gotówka (wg CSV)</div>
-            <div class="metric-value">{latest_cash:,.2f} PLN</div>
-            <div class="metric-delta" style="color:#808080;">Wyciąg CSV nie zawiera salda</div>
-          </div>
-        </div>
-        """, unsafe_allow_html=True)
-    else:
-        st.markdown("""<div class="note-card"><div class="note-bar note-bar-warn"></div>
-        <div class="note-body">Brak danych historycznych. Wgraj CSV lub PDF w sekcji powyżej.</div></div>""",
-        unsafe_allow_html=True)
-
-    _section_divider()
-
-    # 3. WYKRES ZYSKU ORGANICZNEGO (bez wpłat)
-    if not df_history.empty:
-        st.markdown('<div class="uxr-subheader"><div class="uxr-subheader-bar"></div><div class="uxr-subheader-text">📈 Zysk Organiczny — jak akcje skalują Twój kapitał</div></div>', unsafe_allow_html=True)
-
-        # Load deposit history for vline markers
-        deposits = []
-        if os.path.exists(DEPOSIT_HISTORY_PATH):
-            try:
-                with open(DEPOSIT_HISTORY_PATH, "r", encoding="utf-8") as _f:
-                    deposits = json.load(_f)
-            except Exception:
-                deposits = []
-
-        df_history["Data_dt"] = pd.to_datetime(df_history["Data"])
-
-        # ── Compute cumulative deposits per date ─────────────────────────────
-        # Baseline = Wpłaty Skumulowane at the first history row (captures all
-        # capital invested before the app started tracking).
-        # Additional deposits from deposit_history.json that fall AFTER the
-        # first history date are added on top — this way each new deposit
-        # correctly shifts the baseline at the right point in time.
-        first_hist_date = df_history["Data_dt"].min()
-        dep_baseline = float(df_history.loc[
-            df_history["Data_dt"] == first_hist_date, "Wpłaty Skumulowane (PLN)"
-        ].values[0])
-
-        dep_events = [(pd.to_datetime(d["date"]), float(d["amount"]))
-                      for d in deposits if pd.to_datetime(d["date"]) > first_hist_date]
-
-        def _cum_dep(target_dt):
-            return dep_baseline + sum(a for dt, a in dep_events if dt <= target_dt)
-
-        df_history["Wpłaty_kum"] = df_history["Data_dt"].apply(_cum_dep)
-
-        # Use Wycena Akcji (PLN) — stocks only, no cash from quarterly PDFs
-        val_col = "Wycena Akcji (PLN)" if "Wycena Akcji (PLN)" in df_history.columns else "Wartość Całkowita (PLN)"
-        safe_dep = df_history["Wpłaty_kum"].replace(0, float("nan"))
-        df_history["Zysk (PLN)_org"] = df_history[val_col] - df_history["Wpłaty_kum"]
-        df_history["Zysk (%)_org"] = (df_history["Zysk (PLN)_org"] / safe_dep * 100).round(2)
-
-        fig = go.Figure()
-
-        # Green fill for positive region, red for negative — both always visible
-        fig.add_trace(go.Scatter(
-            x=df_history["Data_dt"], y=df_history["Zysk (PLN)_org"].clip(lower=0),
-            fill="tozeroy", fillcolor="rgba(205,226,0,0.20)",
-            line=dict(width=0), showlegend=False, hoverinfo="skip", yaxis="y1"
-        ))
-        fig.add_trace(go.Scatter(
-            x=df_history["Data_dt"], y=df_history["Zysk (PLN)_org"].clip(upper=0),
-            fill="tozeroy", fillcolor="rgba(255,92,92,0.18)",
-            line=dict(width=0), showlegend=False, hoverinfo="skip", yaxis="y1"
-        ))
-
-        # Main Zysk PLN line (left axis)
-        fig.add_trace(go.Scatter(
-            x=df_history["Data_dt"],
-            y=df_history["Zysk (PLN)_org"],
-            name="Zysk (PLN)",
-            mode="lines+markers",
-            line=dict(color="#131f33", width=2.5),
-            marker=dict(size=6, color="#131f33"),
-            hovertemplate="<b>%{x|%d %b %Y}</b><br>Zysk: %{y:+,.2f} PLN<extra></extra>",
-            yaxis="y1"
-        ))
-
-        # Line — Zysk % (right axis)
-        fig.add_trace(go.Scatter(
-            x=df_history["Data_dt"],
-            y=df_history["Zysk (%)_org"],
-            name="Stopa zwrotu (%)",
-            mode="lines+markers",
-            line=dict(color="#5B8DEF", width=1.8, dash="dot"),
-            marker=dict(size=5, color="#5B8DEF"),
-            hovertemplate="<b>%{x|%d %b %Y}</b><br>Zwrot: %{y:+.2f}%<extra></extra>",
-            yaxis="y2"
-        ))
-
-        # Vertical markers for each deposit
-        chart_min = df_history["Data_dt"].min()
-        chart_max = df_history["Data_dt"].max()
-        for dep in deposits:
-            dep_dt = pd.to_datetime(dep["date"])
-            if chart_min <= dep_dt <= chart_max:
-                fig.add_vline(
-                    x=dep_dt,
-                    line_dash="dot", line_color="#5B8DEF", line_width=1.2,
-                    annotation_text=f"+{dep['amount']:,.0f} zł",
-                    annotation_font=dict(size=8, color="#5B8DEF", family="Poppins, sans-serif"),
-                    annotation_position="top left",
-                    annotation_bgcolor="rgba(255,255,255,0.8)",
-                )
-
-        # Zero reference line
-        fig.add_hline(y=0, line_color="#cccccc", line_width=1)
-
-        fig.update_layout(
-            title=f"Zysk organiczny — wycena akcji minus wpłaty ({val_col})",
-            hovermode="x unified",
-            margin=dict(l=10, r=60, t=50, b=10),
-            xaxis=dict(gridcolor="#f0f0f0", tickformat="%d %b %Y", title=None),
-            yaxis=dict(title="Zysk (PLN)", gridcolor="#f0f0f0", tickformat=",.0f",
-                       zeroline=False),
-            yaxis2=dict(title="Stopa zwrotu (%)", overlaying="y", side="right",
-                        showgrid=False, tickformat=".1f", ticksuffix="%", zeroline=False),
-            paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
-            font=dict(family="Poppins, sans-serif", color="#1a1a1a"),
-            title_font=dict(family="Poppins, sans-serif", size=14, color="#131f33"),
-            legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1,
-                        font=dict(family="Poppins, sans-serif")),
-        )
-        st.plotly_chart(fig, use_container_width=True)
-
-    # 3b. HISTORIA WPŁAT NA RACHUNEK
-    st.markdown('<div class="uxr-subheader"><div class="uxr-subheader-bar"></div><div class="uxr-subheader-text">💳 Historia Wpłat (ostatnie 12 miesięcy)</div></div>', unsafe_allow_html=True)
-
-    deposits_for_chart = []
+    _dep_raw = []
     if os.path.exists(DEPOSIT_HISTORY_PATH):
         try:
             with open(DEPOSIT_HISTORY_PATH, "r", encoding="utf-8") as _f:
-                deposits_for_chart = json.load(_f)
+                _dep_raw = json.load(_f)
         except Exception:
-            deposits_for_chart = []
+            pass
 
-    if deposits_for_chart:
-        df_dep = pd.DataFrame(deposits_for_chart)
-        df_dep["date"] = pd.to_datetime(df_dep["date"])
-        df_dep = df_dep.sort_values("date").reset_index(drop=True)
-        df_dep["cumulative"] = df_dep["amount"].cumsum()
-        dep_total = df_dep["amount"].sum()
-        dep_count = len(df_dep)
+    # ── SEKCJA: WYNIKI KWARTALNE ─────────────────────────────────────────────
+    _section_divider()
+    st.markdown('<div class="uxr-subheader"><div class="uxr-subheader-bar"></div><div class="uxr-subheader-text">📅 Wyniki Kwartalne</div></div>', unsafe_allow_html=True)
 
-        fig_dep = go.Figure()
-        fig_dep.add_trace(go.Bar(
-            x=df_dep["date"], y=df_dep["amount"],
+    if df_history.empty:
+        st.markdown('<div class="note-card"><div class="note-bar note-bar-warn"></div><div class="note-body">Brak danych historycznych. Wgraj raport CSV lub PDF w sekcji powyżej.</div></div>', unsafe_allow_html=True)
+    else:
+        df_history["Data_dt"] = pd.to_datetime(df_history["Data"])
+        df_history["_Q"] = df_history["Data_dt"].dt.to_period("Q")
+
+        # Last row per quarter (sorted chronologically)
+        _q_last = (df_history.sort_values("Data_dt")
+                   .groupby("_Q", sort=True)
+                   .last()
+                   .reset_index())
+
+        # Deposits that occurred strictly after the first history date
+        _baseline_dt = _q_last.iloc[0]["Data_dt"]
+        _dep_events  = [(pd.to_datetime(d["date"]), float(d["amount"]))
+                        for d in _dep_raw
+                        if pd.to_datetime(d["date"]) > _baseline_dt]
+
+        def _dep_sum(start_dt, end_dt):
+            return sum(a for dt, a in _dep_events if start_dt < dt <= end_dt)
+
+        _cur_q  = pd.Timestamp.today().to_period("Q")
+        _q_rows = []
+
+        for _qi in range(len(_q_last)):
+            _r      = _q_last.iloc[_qi]
+            _q_str  = str(_r["_Q"])
+            _is_cur = (_r["_Q"] == _cur_q)
+            _end_v  = float(_r["Wartość Całkowita (PLN)"])
+            _end_dt = _r["Data_dt"]
+
+            if _qi == 0:
+                _q_rows.append({
+                    "Kwartał": _q_str,
+                    "Wartość końcowa (PLN)": _end_v,
+                    "Wpłaty (PLN)": None,
+                    "Zysk (PLN)": None,
+                    "Zysk (%)": None,
+                    "Narastająco (PLN)": 0.0,
+                    "_ev": _end_v, "_ed": _end_dt, "_base": True, "_cur": _is_cur,
+                })
+            else:
+                _prev  = _q_rows[-1]
+                _sv    = _prev["_ev"]
+                _sd    = _prev["_ed"]
+                _deps  = _dep_sum(_sd, _end_dt)
+                _pft   = _end_v - _sv - _deps
+                _base  = _sv + _deps
+                _ret   = (_pft / _base * 100) if _base else 0.0
+                _cum   = _prev["Narastająco (PLN)"] + _pft
+                _q_rows.append({
+                    "Kwartał": _q_str,
+                    "Wartość końcowa (PLN)": _end_v,
+                    "Wpłaty (PLN)": _deps,
+                    "Zysk (PLN)": _pft,
+                    "Zysk (%)": _ret,
+                    "Narastająco (PLN)": _cum,
+                    "_ev": _end_v, "_ed": _end_dt, "_base": False, "_cur": _is_cur,
+                })
+
+        _df_q        = pd.DataFrame(_q_rows)
+        _last_q      = _df_q.iloc[-1]
+        _cum_profit  = float(_last_q["Narastająco (PLN)"])
+        _baseline_v  = float(_df_q.iloc[0]["_ev"])
+        _total_deps  = sum(a for _, a in _dep_events)
+        _total_base  = _baseline_v + _total_deps
+        _total_ret   = (_cum_profit / _total_base * 100) if _total_base else 0.0
+        _cur_val     = float(_last_q["_ev"])
+        _sign_cls    = "delta-plus" if _cum_profit >= 0 else "delta-minus"
+
+        # ── KPI cards ────────────────────────────────────────────────────────
+        st.markdown(f"""
+        <div class="metrics-grid">
+          <div class="metric-card" style="border-left-color:#cde200;">
+            <div class="metric-title">Zysk narastający</div>
+            <div class="metric-value {_sign_cls}">{_cum_profit:+,.2f} PLN</div>
+            <div class="metric-delta {_sign_cls}">{_total_ret:+.2f}% od startu</div>
+          </div>
+          <div class="metric-card" style="border-left-color:#131f33;">
+            <div class="metric-title">Wartość portfela</div>
+            <div class="metric-value">{_cur_val:,.2f} PLN</div>
+            <div class="metric-delta" style="color:#808080;">Stan na {_last_q["_ed"].strftime("%d.%m.%Y")}</div>
+          </div>
+          <div class="metric-card" style="border-left-color:#5B8DEF;">
+            <div class="metric-title">Kapitał startowy</div>
+            <div class="metric-value">{_baseline_v:,.2f} PLN</div>
+            <div class="metric-delta" style="color:#808080;">Punkt zerowy: {_baseline_dt.strftime("%d.%m.%Y")}</div>
+          </div>
+          <div class="metric-card" style="border-left-color:#FF9F43;">
+            <div class="metric-title">Wpłaty po starcie</div>
+            <div class="metric-value">{_total_deps:,.2f} PLN</div>
+            <div class="metric-delta" style="color:#808080;">Odejmowane od wyniku kwartalnie</div>
+          </div>
+        </div>
+        """, unsafe_allow_html=True)
+
+        _section_divider()
+
+        # ── Quarterly bar + cumulative line chart ────────────────────────────
+        st.markdown('<div class="uxr-subheader"><div class="uxr-subheader-bar"></div><div class="uxr-subheader-text">📈 Wykres kwartalny</div></div>', unsafe_allow_html=True)
+
+        _df_chart = _df_q[~_df_q["_base"]].copy()
+        if not _df_chart.empty:
+            _bar_colors = ["#cde200" if (v or 0) >= 0 else "#FF5C5C"
+                           for v in _df_chart["Zysk (PLN)"]]
+            _fig_q = go.Figure()
+            _fig_q.add_trace(go.Bar(
+                x=_df_chart["Kwartał"], y=_df_chart["Zysk (PLN)"],
+                name="Zysk kwartalny",
+                marker_color=_bar_colors,
+                hovertemplate="<b>%{x}</b><br>Zysk: %{y:+,.0f} PLN<extra></extra>",
+            ))
+            _fig_q.add_trace(go.Scatter(
+                x=_df_chart["Kwartał"], y=_df_chart["Narastająco (PLN)"],
+                name="Narastająco",
+                mode="lines+markers",
+                line=dict(color="#5B8DEF", width=2.5),
+                marker=dict(size=9, color="#5B8DEF"),
+                hovertemplate="<b>%{x}</b><br>Narastająco: %{y:+,.0f} PLN<extra></extra>",
+            ))
+            _fig_q.add_hline(y=0, line_color="#d0d0d0", line_width=1)
+            _fig_q.update_layout(
+                title="Zysk kwartalny i wynik narastający (wpłaty własne odjęte)",
+                barmode="group", hovermode="x unified",
+                margin=dict(l=10, r=10, t=50, b=10),
+                paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
+                font=dict(family="Poppins, sans-serif", color="#1a1a1a"),
+                title_font=dict(family="Poppins, sans-serif", size=14, color="#131f33"),
+                legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1),
+                xaxis=dict(gridcolor="#f0f0f0"),
+                yaxis=dict(title="PLN", gridcolor="#f0f0f0", tickformat=",.0f"),
+            )
+            st.plotly_chart(_fig_q, use_container_width=True)
+
+        # ── Quarterly breakdown HTML table ───────────────────────────────────
+        st.markdown('<div class="uxr-subheader"><div class="uxr-subheader-bar"></div><div class="uxr-subheader-text">📋 Tabela wyników per kwartał</div></div>', unsafe_allow_html=True)
+
+        _tbl_rows = ""
+        for _row in _q_rows:
+            if _row["_base"]:
+                _cur_badge = ' <span style="font-size:9px;background:#ecfa64;color:#131f33;border-radius:3px;padding:1px 5px;vertical-align:middle;">bieżący</span>' if _row["_cur"] else ""
+                _tbl_rows += f"""<tr>
+                  <td><b>{_row["Kwartał"]}{_cur_badge}</b></td>
+                  <td style="text-align:right">{_row["Wartość końcowa (PLN)"]:,.2f} zł</td>
+                  <td colspan="4" style="color:#aaa;text-align:center;font-size:11px;">punkt startowy — brak poprzedniego okresu</td>
+                </tr>"""
+            else:
+                _pft  = float(_row["Zysk (PLN)"] or 0)
+                _ret  = float(_row["Zysk (%)"] or 0)
+                _cum  = float(_row["Narastająco (PLN)"] or 0)
+                _deps = float(_row["Wpłaty (PLN)"] or 0)
+                _pc   = "#27ae60" if _pft >= 0 else "#c0392b"
+                _cc   = "#27ae60" if _cum >= 0 else "#c0392b"
+                _cur_badge = ' <span style="font-size:9px;background:#ecfa64;color:#131f33;border-radius:3px;padding:1px 5px;vertical-align:middle;">bieżący</span>' if _row["_cur"] else ""
+                _tbl_rows += f"""<tr>
+                  <td><b>{_row["Kwartał"]}{_cur_badge}</b></td>
+                  <td style="text-align:right">{_row["Wartość końcowa (PLN)"]:,.2f} zł</td>
+                  <td style="text-align:right;color:#5B8DEF">{_deps:+,.2f} zł</td>
+                  <td style="text-align:right;color:{_pc};font-weight:600">{_pft:+,.2f} zł</td>
+                  <td style="text-align:right;color:{_pc};font-weight:600">{_ret:+.2f}%</td>
+                  <td style="text-align:right;color:{_cc};font-weight:600">{_cum:+,.2f} zł</td>
+                </tr>"""
+
+        _tbl_h = 56 + 44 * len(_q_rows)
+        components.html(f"""
+        <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+        <style>
+          .qt {{ border-collapse:collapse; width:100%; font-family:Poppins,sans-serif; font-size:13px; }}
+          .qt th {{ background:#131f33; color:#fff; padding:9px 14px; white-space:nowrap; text-align:right; }}
+          .qt th:first-child {{ text-align:left; }}
+          .qt td {{ padding:9px 14px; border-bottom:1px solid #f0f0f0; vertical-align:middle; }}
+          .qt tbody tr:last-child td {{ border-bottom:2px solid #131f33; }}
+          .qt tbody tr:hover td {{ background:#f8f8f2; }}
+        </style>
+        <table class="qt">
+          <thead><tr>
+            <th>Kwartał</th>
+            <th>Wartość na koniec</th>
+            <th>Wpłaty w kw.</th>
+            <th>Zysk (PLN)</th>
+            <th>Zysk (%)</th>
+            <th>Narastająco</th>
+          </tr></thead>
+          <tbody>{_tbl_rows}</tbody>
+        </table>
+        """, height=_tbl_h)
+
+        if any(_row["_cur"] for _row in _q_rows if not _row["_base"]):
+            st.caption("⬤ bieżący — kwartał jeszcze trwa, dane niepełne.")
+
+    # ── SEKCJA: SKŁAD PORTFELA ───────────────────────────────────────────────
+    _section_divider()
+    st.markdown('<div class="uxr-subheader"><div class="uxr-subheader-bar"></div><div class="uxr-subheader-text">🥧 Skład Portfela</div></div>', unsafe_allow_html=True)
+
+    if os.path.exists(HOLDINGS_PATH):
+        _df_h = pd.read_csv(HOLDINGS_PATH)
+    else:
+        _df_h = pd.DataFrame()
+
+    if not _df_h.empty:
+        _live_px = st.session_state.get("live_prices", {})
+        _df_hv = _df_h.copy()
+        if _live_px:
+            _df_hv["Kurs (PLN)"] = _df_hv["Spółka"].map(
+                lambda t: _live_px.get(t, _df_h.loc[_df_h["Spółka"] == t, "Kurs (PLN)"].values[0])
+            )
+            _df_hv["Wycena (PLN)"] = (_df_hv["Ilość"] * _df_hv["Kurs (PLN)"]).round(2)
+            _total_hv = _df_hv["Wycena (PLN)"].sum() or 1.0
+            _df_hv["Udział (%)"] = (_df_hv["Wycena (PLN)"] / _total_hv * 100).round(2)
+            _price_src = "kursy bieżące"
+        else:
+            _price_src = "kursy z importu"
+
+        _col_pie, _col_tbl = st.columns([1, 1])
+        with _col_pie:
+            _df_pie2 = _df_hv.copy()
+            _df_pie2.loc[_df_pie2["Udział (%)"] < 2.5, "Spółka"] = "Inne"
+            _fig_pie2 = px.pie(
+                _df_pie2, names="Spółka", values="Wycena (PLN)", hole=0.45,
+                title=f"Struktura portfela ({_price_src})",
+                color_discrete_sequence=["#131f33","#1f2b40","#ecfa64","#cde200",
+                                         "#5B8DEF","#FF9F43","#FF5C5C","#34d399","#a78bfa","#f87171"]
+            )
+            _fig_pie2.update_layout(
+                margin=dict(l=10, r=10, t=40, b=10),
+                paper_bgcolor="rgba(0,0,0,0)",
+                font=dict(family="Poppins, sans-serif"),
+                title_font=dict(family="Poppins, sans-serif", size=14, color="#131f33")
+            )
+            st.plotly_chart(_fig_pie2, use_container_width=True)
+
+        with _col_tbl:
+            st.markdown("##### Wykaz Aktywów")
+            _df_disp2 = _df_hv.copy()
+            _df_disp2["Ilość"] = _df_disp2["Ilość"].map(lambda x: f"{x:,}")
+            _df_disp2["Kurs (PLN)"] = _df_disp2["Kurs (PLN)"].map(lambda x: f"{x:,.2f} zł")
+            _df_disp2["Wycena (PLN)"] = _df_disp2["Wycena (PLN)"].map(lambda x: f"{x:,.2f} zł")
+            _df_disp2["Udział (%)"] = _df_disp2["Udział (%)"].map(lambda x: f"{x:.2f}%")
+            st.dataframe(_df_disp2, use_container_width=True, hide_index=True)
+    else:
+        st.info("Wgraj raport CSV lub PDF, aby zobaczyć skład portfela.")
+
+    # ── SEKCJA: WPŁATY WŁASNE ────────────────────────────────────────────────
+    _section_divider()
+    st.markdown('<div class="uxr-subheader"><div class="uxr-subheader-bar"></div><div class="uxr-subheader-text">💳 Historia Wpłat Własnych</div></div>', unsafe_allow_html=True)
+    st.markdown('<div class="note-card"><div class="note-bar note-bar-info"></div><div class="note-body" style="font-size:12px;">Wpłaty zarejestrowane tutaj są <b>odejmowane od wyniku kwartału</b>, w którym zostały dokonane. Bez nich zysk byłby zawyżony o każdą nową wpłatę na rachunek.</div></div>', unsafe_allow_html=True)
+
+    _dep_for_chart = _dep_raw[:]
+    if _dep_for_chart:
+        _df_dep = pd.DataFrame(_dep_for_chart)
+        _df_dep["date"] = pd.to_datetime(_df_dep["date"])
+        _df_dep = _df_dep.sort_values("date").reset_index(drop=True)
+        _df_dep["cumulative"] = _df_dep["amount"].cumsum()
+        _dep_total = _df_dep["amount"].sum()
+        _dep_count = len(_df_dep)
+
+        _fig_dep = go.Figure()
+        _fig_dep.add_trace(go.Bar(
+            x=_df_dep["date"], y=_df_dep["amount"],
             name="Wpłata", marker_color="#5B8DEF",
             hovertemplate="<b>%{x|%d %b %Y}</b><br>Wpłata: %{y:,.0f} PLN<extra></extra>"
         ))
-        fig_dep.add_trace(go.Scatter(
-            x=df_dep["date"], y=df_dep["cumulative"],
+        _fig_dep.add_trace(go.Scatter(
+            x=_df_dep["date"], y=_df_dep["cumulative"],
             name="Narastająco", mode="lines+markers",
             line=dict(color="#ecfa64", width=2),
             marker=dict(size=6, color="#ecfa64"),
             hovertemplate="<b>%{x|%d %b %Y}</b><br>Łącznie: %{y:,.0f} PLN<extra></extra>",
             yaxis="y2"
         ))
-        fig_dep.update_layout(
-            title=f"Wpłaty na rachunek — {dep_count} transakcji, łącznie {dep_total:,.0f} PLN",
+        _fig_dep.update_layout(
+            title=f"Wpłaty na rachunek — {_dep_count} transakcji, łącznie {_dep_total:,.0f} PLN",
             title_font=dict(family="Poppins, sans-serif", size=14, color="#131f33"),
             paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
             font=dict(family="Poppins, sans-serif", color="#1a1a1a"),
-            margin=dict(l=10, r=10, t=50, b=10),
-            hovermode="x unified",
+            margin=dict(l=10, r=10, t=50, b=10), hovermode="x unified",
             legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1),
             xaxis=dict(gridcolor="#f0f0f0", tickformat="%d %b %Y"),
             yaxis=dict(title="Kwota (PLN)", gridcolor="#f0f0f0", side="left"),
             yaxis2=dict(title="Narastająco (PLN)", overlaying="y", side="right",
                         showgrid=False, tickformat=",.0f")
         )
-        st.plotly_chart(fig_dep, use_container_width=True)
+        st.plotly_chart(_fig_dep, use_container_width=True)
 
-        # Deposit table
-        with st.expander("📋 Tabela wpłat"):
-            df_dep_disp = df_dep[["date", "amount", "cumulative"]].copy()
-            df_dep_disp.columns = ["Data", "Kwota (PLN)", "Narastająco (PLN)"]
-            df_dep_disp["Data"] = df_dep_disp["Data"].dt.strftime("%d.%m.%Y")
-            df_dep_disp["Kwota (PLN)"] = df_dep_disp["Kwota (PLN)"].map(lambda x: f"{x:,.2f} zł")
-            df_dep_disp["Narastająco (PLN)"] = df_dep_disp["Narastająco (PLN)"].map(lambda x: f"{x:,.2f} zł")
-            st.dataframe(df_dep_disp.iloc[::-1].reset_index(drop=True),
-                         use_container_width=True, hide_index=True)
-    else:
-        st.info("Brak pliku historii wpłat. Użyj formularza poniżej aby dodać pierwszą wpłatę.")
-
-    # ── ZARZĄDZANIE WPŁATAMI (dodawanie / usuwanie) ─────────────────────────
     with st.expander("✏️ Zarządzaj wpłatami własnymi", expanded=False):
-        def _load_deposits_raw():
+        def _load_dep_raw2():
             if os.path.exists(DEPOSIT_HISTORY_PATH):
                 try:
-                    with open(DEPOSIT_HISTORY_PATH, "r", encoding="utf-8") as _f:
-                        return json.load(_f)
+                    with open(DEPOSIT_HISTORY_PATH, "r", encoding="utf-8") as _fx:
+                        return json.load(_fx)
                 except Exception:
                     pass
             return []
 
-        def _save_deposits_raw(deps: list):
-            with open(DEPOSIT_HISTORY_PATH, "w", encoding="utf-8") as _f:
-                json.dump(deps, _f, indent=2, ensure_ascii=False)
+        def _save_dep_raw2(deps: list):
+            with open(DEPOSIT_HISTORY_PATH, "w", encoding="utf-8") as _fx:
+                json.dump(deps, _fx, indent=2, ensure_ascii=False)
 
         st.markdown("##### Dodaj nową wpłatę")
-        col_d, col_a, col_n, col_btn = st.columns([2, 2, 3, 1])
-        with col_d:
-            new_dep_date = st.date_input(
-                "Data wpłaty", value=datetime.date.today(),
-                key="new_dep_date", label_visibility="collapsed"
-            )
-        with col_a:
-            new_dep_amount = st.number_input(
-                "Kwota (PLN)", min_value=1.0, step=100.0, value=1000.0,
-                key="new_dep_amount", label_visibility="collapsed"
-            )
-        with col_n:
-            new_dep_note = st.text_input(
-                "Notatka (opcjonalnie)", value="wpłata",
-                key="new_dep_note", label_visibility="collapsed",
-                placeholder="np. wpłata miesięczna"
-            )
-        with col_btn:
-            if st.button("➕ Dodaj", use_container_width=True):
-                deps_raw = _load_deposits_raw()
-                deps_raw.append({
-                    "date": new_dep_date.strftime("%Y-%m-%d"),
-                    "amount": float(new_dep_amount),
-                    "note": new_dep_note.strip() or "wpłata"
-                })
-                deps_raw.sort(key=lambda x: x["date"], reverse=True)
-                _save_deposits_raw(deps_raw)
-                st.success(f"Dodano wpłatę {new_dep_amount:,.0f} PLN z dnia {new_dep_date.strftime('%d.%m.%Y')}.")
+        _dc, _da, _dn, _db = st.columns([2, 2, 3, 1])
+        with _dc:
+            _new_date = st.date_input("Data", value=datetime.date.today(),
+                                      key="q_dep_date", label_visibility="collapsed")
+        with _da:
+            _new_amt = st.number_input("Kwota", min_value=1.0, step=100.0, value=1000.0,
+                                       key="q_dep_amt", label_visibility="collapsed")
+        with _dn:
+            _new_note = st.text_input("Notatka", value="wpłata",
+                                      key="q_dep_note", label_visibility="collapsed",
+                                      placeholder="np. wpłata miesięczna")
+        with _db:
+            if st.button("➕ Dodaj", use_container_width=True, key="q_dep_add"):
+                _d2 = _load_dep_raw2()
+                _d2.append({"date": _new_date.strftime("%Y-%m-%d"),
+                             "amount": float(_new_amt),
+                             "note": _new_note.strip() or "wpłata"})
+                _d2.sort(key=lambda x: x["date"], reverse=True)
+                _save_dep_raw2(_d2)
+                st.success(f"Dodano {_new_amt:,.0f} PLN z dnia {_new_date.strftime('%d.%m.%Y')}.")
                 st.rerun()
 
-        deps_manage = _load_deposits_raw()
-        if deps_manage:
+        _deps_mgmt = _load_dep_raw2()
+        if _deps_mgmt:
             st.markdown("---")
             st.markdown("##### Historia wpłat — usuń wybraną pozycję")
-            df_manage = pd.DataFrame(deps_manage)
-            df_manage["date"] = pd.to_datetime(df_manage["date"])
-            df_manage = df_manage.sort_values("date", ascending=False).reset_index(drop=True)
-
-            for i, row in df_manage.iterrows():
-                c_date, c_amt, c_note, c_del = st.columns([2, 2, 4, 1])
-                c_date.write(row["date"].strftime("%d.%m.%Y"))
-                c_amt.write(f"{row['amount']:,.2f} zł")
-                c_note.write(row.get("note", ""))
-                if c_del.button("🗑️", key=f"del_dep_{i}", help="Usuń tę wpłatę"):
-                    deps_raw2 = _load_deposits_raw()
-                    match_date = row["date"].strftime("%Y-%m-%d")
-                    for j, d in enumerate(deps_raw2):
-                        if (d["date"] == match_date and
-                                abs(d["amount"] - row["amount"]) < 0.01 and
-                                d.get("note", "") == row.get("note", "")):
-                            deps_raw2.pop(j)
+            _df_mgmt = (pd.DataFrame(_deps_mgmt)
+                        .assign(date=lambda d: pd.to_datetime(d["date"]))
+                        .sort_values("date", ascending=False)
+                        .reset_index(drop=True))
+            for _mi, _mr in _df_mgmt.iterrows():
+                _mc1, _mc2, _mc3, _mc4 = st.columns([2, 2, 4, 1])
+                _mc1.write(_mr["date"].strftime("%d.%m.%Y"))
+                _mc2.write(f"{_mr['amount']:,.2f} zł")
+                _mc3.write(_mr.get("note", ""))
+                if _mc4.button("🗑️", key=f"q_del_{_mi}", help="Usuń"):
+                    _d3 = _load_dep_raw2()
+                    _mdate = _mr["date"].strftime("%Y-%m-%d")
+                    for _ji, _jd in enumerate(_d3):
+                        if (_jd["date"] == _mdate and
+                                abs(_jd["amount"] - _mr["amount"]) < 0.01 and
+                                _jd.get("note", "") == _mr.get("note", "")):
+                            _d3.pop(_ji)
                             break
-                    _save_deposits_raw(deps_raw2)
+                    _save_dep_raw2(_d3)
                     st.success("Wpłata usunięta.")
                     st.rerun()
-
-    # 4. STRUCTURA I SKŁAD PORTFELA
-    st.markdown('<div class="uxr-subheader"><div class="uxr-subheader-bar"></div><div class="uxr-subheader-text">🥧 Skład i Struktura Portfela</div></div>', unsafe_allow_html=True)
-    
-    if os.path.exists(HOLDINGS_PATH):
-        df_holdings = pd.read_csv(HOLDINGS_PATH)
-    else:
-        df_holdings = pd.DataFrame()
-        
-    if not df_holdings.empty:
-        # Recompute valuations using live prices (same source as Tab 2) so both
-        # tabs show identical percentage shares. Falls back to CSV prices when no
-        # live cache is available yet (before first "Odśwież Kursy" press).
-        _live_px = st.session_state.get("live_prices", {})
-        df_holdings_live = df_holdings.copy()
-        if _live_px:
-            df_holdings_live["Kurs (PLN)"] = df_holdings_live["Spółka"].map(
-                lambda t: _live_px.get(t, df_holdings_live.loc[df_holdings_live["Spółka"] == t, "Kurs (PLN)"].values[0])
-            )
-            df_holdings_live["Wycena (PLN)"] = (df_holdings_live["Ilość"] * df_holdings_live["Kurs (PLN)"]).round(2)
-            _total_live = df_holdings_live["Wycena (PLN)"].sum() or 1.0
-            df_holdings_live["Udział (%)"] = (df_holdings_live["Wycena (PLN)"] / _total_live * 100).round(2)
-            _price_label = "live"
-        else:
-            _price_label = "import"
-
-        col_pie, col_table = st.columns([1, 1])
-
-        with col_pie:
-            df_pie = df_holdings_live.copy()
-            df_pie.loc[df_pie["Udział (%)"] < 2.5, "Spółka"] = "Inne"
-            fig_pie = px.pie(
-                df_pie, names="Spółka", values="Wycena (PLN)", hole=0.45,
-                title=f"Struktura Portfela ({'kursy bieżące' if _price_label == 'live' else 'kursy z importu'})",
-                color_discrete_sequence=["#131f33","#1f2b40","#ecfa64","#cde200",
-                                         "#5B8DEF","#FF9F43","#FF5C5C","#34d399","#a78bfa","#f87171"]
-            )
-            fig_pie.update_layout(
-                margin=dict(l=10, r=10, t=40, b=10),
-                paper_bgcolor="rgba(0,0,0,0)",
-                font=dict(family="Poppins, sans-serif"),
-                title_font=dict(family="Poppins, sans-serif", size=14, color="#131f33")
-            )
-            st.plotly_chart(fig_pie, use_container_width=True)
-
-        with col_table:
-            st.markdown("##### Wykaz Aktywów")
-            df_disp = df_holdings_live.copy()
-            df_disp["Ilość"] = df_disp["Ilość"].map(lambda x: f"{x:,}")
-            df_disp["Kurs (PLN)"] = df_disp["Kurs (PLN)"].map(lambda x: f"{x:,.2f} zł")
-            df_disp["Wycena (PLN)"] = df_disp["Wycena (PLN)"].map(lambda x: f"{x:,.2f} zł")
-            df_disp["Udział (%)"] = df_disp["Udział (%)"].map(lambda x: f"{x:.2f}%")
-            st.dataframe(df_disp, use_container_width=True, hide_index=True)
-    else:
-        st.info("Wgraj raport PDF, który zawiera wykaz posiadanych instrumentów finansowych, aby wyświetlić ich strukturę.")
 
 # ==========================================
 # TAB 4: ALERTY STOCKWATCH PREMIUM
